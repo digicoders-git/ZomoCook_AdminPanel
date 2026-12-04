@@ -55,6 +55,8 @@ import DailyBasisJobsList from './pages/DailyBasisJobsList';
 import PartyChefBookingsList from './pages/PartyChefBookingsList';
 import QuickBookingsDashboard from './pages/QuickBookingsDashboard';
 import RatingReviewList from './pages/RatingReviewList';
+import WebPageManagement from './pages/WebPageManagement';
+import WebPageBuilder from './pages/WebPageBuilder';
 
 // ─── Helper: Get current logged-in user's data ──────────────────────────────
 const getAdminData = () => {
@@ -560,6 +562,23 @@ function App() {
         <Route path="/cook-approvals" element={
           <PermissionRoute permission="cook_approvals:view">
             <Layout><PendingCookApprovals /></Layout>
+          </PermissionRoute>
+        } />
+
+        {/* ── Web Page Management / CMS Builder Routes ───────────────── */}
+        <Route path="/web-pages/add" element={
+          <PermissionRoute permission="settings:view">
+            <Layout><WebPageBuilder /></Layout>
+          </PermissionRoute>
+        } />
+        <Route path="/web-pages/edit/:id" element={
+          <PermissionRoute permission="settings:view">
+            <Layout><WebPageBuilder /></Layout>
+          </PermissionRoute>
+        } />
+        <Route path="/web-pages/:section?" element={
+          <PermissionRoute permission="settings:view">
+            <Layout><WebPageManagement /></Layout>
           </PermissionRoute>
         } />
 
