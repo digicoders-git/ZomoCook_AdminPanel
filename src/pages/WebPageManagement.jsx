@@ -3,9 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import {
+  Box, Flex, Grid, GridItem, Heading, Text, Button, Input, Select, Textarea,
+  Table, Thead, Tbody, Tr, Th, Td, TableContainer, Badge, IconButton,
+  HStack, VStack, Checkbox, SimpleGrid, Image, Spinner, Card, CardBody
+} from '@chakra-ui/react';
+import {
   Plus, Search, Edit3, Trash2, Eye, Globe, FileText, MapPin,
   HelpCircle, LayoutTemplate, ArrowRightLeft, History, Settings,
-  Image as ImageIcon, Menu, PanelTop, RotateCcw, Upload, Copy, Check
+  Image as ImageIcon, Menu, PanelTop, RotateCcw, Upload
 } from 'lucide-react';
 import API_BASE_URL, { UPLOAD_BASE_URL } from '../apiConfig';
 
@@ -38,23 +43,22 @@ export default function WebPageManagement() {
   const HeaderIcon = meta.icon;
 
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
   const [pages, setPages] = useState([]);
   const [cmsItems, setCmsItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  // Revision History state
   const [selectedRevisionPageId, setSelectedRevisionPageId] = useState('');
   const [revisionsList, setRevisionsList] = useState([]);
 
-  // Singleton Form States (Header/Footer, Global SEO, CMS Settings)
   const [headerFooter, setHeaderFooter] = useState({
     brandName: 'ZomoCook',
     phone: '+91 9696559848',
     email: 'support@zomocook.in',
     ctaText: 'Hire Staff Now',
     ctaUrl: '/#services',
-    footerAbout: 'India\'s trusted platform for verified home cooks, commercial chefs & party hospitality staff.',
+    footerAbout: "India's trusted platform for verified home cooks, commercial chefs & party hospitality staff.",
     copyright: '© 2026 ZomoCook. All rights reserved.'
   });
 
@@ -72,7 +76,6 @@ export default function WebPageManagement() {
     enableAutoRevisions: true
   });
 
-  // Quick Add Forms for Menus, FAQs, Redirects
   const [newMenu, setNewMenu] = useState({ label: '', url: '', placement: 'header', order: 1 });
   const [newFaq, setNewFaq] = useState({ question: '', answer: '', category: 'General' });
   const [newRedirect, setNewRedirect] = useState({ fromSlug: '', toUrl: '', code: '301' });
@@ -81,6 +84,7 @@ export default function WebPageManagement() {
 
   const loadData = async () => {
     setLoading(true);
+    setApiError('');
     try {
       if (['all', 'builder', 'blogs', 'city-pages', 'seo', 'revisions'].includes(activeSection)) {
         const params = {};
@@ -124,14 +128,15 @@ export default function WebPageManagement() {
 
       if (activeSection === 'seo') {
         const seoRes = await axios.get(`${API_BASE_URL}/web-pages/cms/seo_global`, { headers: getAuthHeaders() });
-        if (seoRes.data?.success && seoRes.data.item?.data) {
-          setGlobalSeo(prev => ({ ...prev, ...seoRes.data.item.data }));
-        } else if (seoRes.data?.items?.[0]?.data) {
+        if (seoRes.data?.success && seoRes.data.items?.[0]?.data) {
           setGlobalSeo(prev => ({ ...prev, ...seoRes.data.items[0].data }));
         }
       }
     } catch (err) {
       console.error('WebPageManagement load error:', err);
+      setApiError(err.response?.status === 404
+        ? 'Backend CMS API (/api/web-pages) not live yet — please deploy/restart ZomoCook_Backend.'
+        : (err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
     }
@@ -272,507 +277,470 @@ export default function WebPageManagement() {
       : '/web-pages/add';
 
   return (
-    <div className="space-y-5">
-      {/* HEADER */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-            <HeaderIcon className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-extrabold text-slate-900">{meta.title}</h1>
-            <p className="text-xs text-slate-500">{meta.subtitle}</p>
-          </div>
-        </div>
+    <Box p={{ base: 2, md: 4 }}>
+      {/* HEADER CARD */}
+      <Flex
+        bg="white"
+        border="1px solid"
+        borderColor="gray.200"
+        borderRadius="2xl"
+        p={5}
+        mb={5}
+        justify="space-between"
+        align="center"
+        wrap="wrap"
+        gap={3}
+        boxShadow="sm"
+      >
+        <HStack spacing={3}>
+          <Flex w={11} h={11} borderRadius="xl" bg="blue.50" color="blue.600" align="center" justify="center">
+            <HeaderIcon size={22} />
+          </Flex>
+          <Box>
+            <Heading size="md" color="gray.800">{meta.title}</Heading>
+            <Text fontSize="xs" color="gray.500" mt={0.5}>{meta.subtitle}</Text>
+          </Box>
+        </HStack>
 
         {['all', 'builder', 'blogs', 'city-pages'].includes(activeSection) && (
-          <button
-            type="button"
+          <Button
+            leftIcon={<Plus size={16} />}
+            colorScheme="blue"
+            size="sm"
+            borderRadius="xl"
+            px={5}
             onClick={() => navigate(newPagePath)}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
           >
-            <Plus className="w-4 h-4" />
-            <span>
-              {activeSection === 'blogs'
-                ? 'Add Blog Post'
-                : activeSection === 'city-pages'
-                ? 'Add City Page'
-                : 'Add New Page'}
-            </span>
-          </button>
+            {activeSection === 'blogs'
+              ? 'Add Blog Post'
+              : activeSection === 'city-pages'
+              ? 'Add City Page'
+              : 'Add New Page'}
+          </Button>
         )}
-      </div>
+      </Flex>
 
-      {/* PAGES TABLE VIEW (all, builder, blogs, city-pages) */}
+      {apiError && (
+        <Box bg="orange.50" border="1px solid" borderColor="orange.200" color="orange.800" p={3} borderRadius="xl" mb={4} fontSize="xs" fontWeight="600">
+          ⚠️ {apiError}
+        </Box>
+      )}
+
+      {/* PAGES TABLE VIEW */}
       {['all', 'builder', 'blogs', 'city-pages'].includes(activeSection) && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[220px] max-w-sm">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" boxShadow="sm" overflow="hidden">
+          <Flex p={4} borderBottom="1px solid" borderColor="gray.100" justify="space-between" align="center" wrap="wrap" gap={3}>
+            <Flex position="relative" maxW="320px" flex="1">
+              <Box position="absolute" left={3} top="50%" transform="translateY(-50%)" color="gray.400" zIndex={2}>
+                <Search size={15} />
+              </Box>
+              <Input
+                pl={9}
+                size="sm"
+                borderRadius="xl"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && loadData()}
                 placeholder="Search by title or slug..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-blue-600"
               />
-            </div>
+            </Flex>
 
-            <div className="flex items-center gap-2">
-              <select
+            <HStack spacing={2}>
+              <Select
+                size="sm"
+                borderRadius="xl"
+                w="140px"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"
               >
                 <option value="all">All Status</option>
                 <option value="Published">Published</option>
                 <option value="Draft">Draft</option>
-              </select>
-              <button
-                type="button"
-                onClick={loadData}
-                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold"
-              >
+              </Select>
+              <Button size="sm" variant="outline" borderRadius="xl" onClick={loadData}>
                 Refresh
-              </button>
-            </div>
-          </div>
+              </Button>
+            </HStack>
+          </Flex>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
-                <tr>
-                  <th className="px-4 py-3 font-extrabold">Page Title</th>
-                  <th className="px-4 py-3 font-extrabold">URL Slug</th>
-                  <th className="px-4 py-3 font-extrabold">Type</th>
-                  <th className="px-4 py-3 font-extrabold">Sections</th>
-                  <th className="px-4 py-3 font-extrabold">Status</th>
-                  <th className="px-4 py-3 font-extrabold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+          <TableContainer>
+            <Table variant="simple" size="sm">
+              <Thead bg="gray.50">
+                <Tr>
+                  <Th py={3}>Page Title</Th>
+                  <Th>URL Slug</Th>
+                  <Th>Type</Th>
+                  <Th>Sections</Th>
+                  <Th>Status</Th>
+                  <Th isNumeric>Actions</Th>
+                </Tr>
+              </Thead>
+              <Tbody>
                 {loading ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">Loading pages...</td>
-                  </tr>
+                  <Tr>
+                    <Td colSpan={6} textAlign="center" py={10}>
+                      <Spinner size="sm" color="blue.500" mr={2} /> Loading pages...
+                    </Td>
+                  </Tr>
                 ) : pages.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-500">
+                  <Tr>
+                    <Td colSpan={6} textAlign="center" py={10} color="gray.500">
                       No pages found. Click &ldquo;Add New Page&rdquo; to build your first dynamic page!
-                    </td>
-                  </tr>
+                    </Td>
+                  </Tr>
                 ) : (
                   pages.map((p) => (
-                    <tr key={p._id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3 font-bold text-slate-900">{p.title}</td>
-                      <td className="px-4 py-3 font-mono text-blue-700">/{p.slug}</td>
-                      <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                    <Tr key={p._id} _hover={{ bg: 'gray.50' }}>
+                      <Td fontWeight="700" color="gray.800">{p.title}</Td>
+                      <Td fontFamily="mono" fontSize="xs" color="blue.600">/{p.slug}</Td>
+                      <Td>
+                        <Badge colorScheme="purple" borderRadius="md" px={2} py={0.5} fontSize="10px">
                           {p.pageType}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-slate-600">{p.sections?.length || 0} blocks</td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
+                        </Badge>
+                      </Td>
+                      <Td fontSize="xs" color="gray.600" fontWeight="600">{p.sections?.length || 0} blocks</Td>
+                      <Td>
+                        <Badge
+                          cursor="pointer"
                           onClick={() => handleTogglePageStatus(p)}
-                          className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                            p.status === 'Published'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
+                          colorScheme={p.status === 'Published' ? 'green' : 'yellow'}
+                          borderRadius="full"
+                          px={2.5}
+                          py={0.5}
+                          fontSize="10px"
                         >
                           {p.status}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => window.open(`${websiteBase}/${p.slug}?preview=true`, '_blank')}
-                          className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600"
-                          title="Preview"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/web-pages/edit/${p._id}`)}
-                          className="p-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700"
-                          title="Open in Page Builder"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePage(p._id, p.title)}
-                          className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
+                        </Badge>
+                      </Td>
+                      <Td isNumeric>
+                        <HStack spacing={1.5} justify="flex-end">
+                          <IconButton
+                            aria-label="Preview"
+                            icon={<Eye size={14} />}
+                            size="xs"
+                            variant="outline"
+                            onClick={() => window.open(`${websiteBase}/${p.slug}?preview=true`, '_blank')}
+                          />
+                          <IconButton
+                            aria-label="Edit"
+                            icon={<Edit3 size={14} />}
+                            size="xs"
+                            colorScheme="blue"
+                            variant="subtle"
+                            bg="blue.50"
+                            color="blue.600"
+                            onClick={() => navigate(`/web-pages/edit/${p._id}`)}
+                          />
+                          <IconButton
+                            aria-label="Delete"
+                            icon={<Trash2 size={14} />}
+                            size="xs"
+                            colorScheme="red"
+                            variant="subtle"
+                            bg="red.50"
+                            color="red.600"
+                            onClick={() => handleDeletePage(p._id, p.title)}
+                          />
+                        </HStack>
+                      </Td>
+                    </Tr>
                   ))
                 )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </Tbody>
+            </Table>
+          </TableContainer>
+        </Box>
       )}
 
       {/* MENUS & NAVIGATION */}
       {activeSection === 'menus' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <h3 className="text-sm font-extrabold text-slate-900">Add Menu Item</h3>
-            <input
-              type="text"
-              value={newMenu.label}
-              onChange={(e) => setNewMenu({ ...newMenu, label: e.target.value })}
-              placeholder="Label (e.g. Hire in Lucknow)"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <input
-              type="text"
-              value={newMenu.url}
-              onChange={(e) => setNewMenu({ ...newMenu, url: e.target.value })}
-              placeholder="URL (e.g. /hire-cook-in-lucknow)"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono"
-            />
-            <select
-              value={newMenu.placement}
-              onChange={(e) => setNewMenu({ ...newMenu, placement: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-            >
-              <option value="header">Header Navbar</option>
-              <option value="footer">Footer Links</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => newMenu.label && newMenu.url && handleCreateCmsItem('menu', newMenu.label, newMenu, () => setNewMenu({ label: '', url: '', placement: 'header', order: 1 }))}
-              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
-            >
-              + Add Menu Link
-            </button>
-          </div>
+        <Grid templateColumns={{ base: '1fr', lg: '1fr 2fr' }} gap={5}>
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>Add Menu Item</Heading>
+            <VStack spacing={3} align="stretch">
+              <Input size="sm" borderRadius="xl" value={newMenu.label} onChange={(e) => setNewMenu({ ...newMenu, label: e.target.value })} placeholder="Label (e.g. Hire in Lucknow)" />
+              <Input size="sm" borderRadius="xl" fontFamily="mono" value={newMenu.url} onChange={(e) => setNewMenu({ ...newMenu, url: e.target.value })} placeholder="URL (e.g. /hire-cook-in-lucknow)" />
+              <Select size="sm" borderRadius="xl" value={newMenu.placement} onChange={(e) => setNewMenu({ ...newMenu, placement: e.target.value })}>
+                <option value="header">Header Navbar</option>
+                <option value="footer">Footer Links</option>
+              </Select>
+              <Button size="sm" colorScheme="blue" borderRadius="xl" onClick={() => newMenu.label && newMenu.url && handleCreateCmsItem('menu', newMenu.label, newMenu, () => setNewMenu({ label: '', url: '', placement: 'header', order: 1 }))}>
+                + Add Menu Link
+              </Button>
+            </VStack>
+          </Box>
 
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-            <h3 className="text-sm font-extrabold text-slate-900 mb-2">Active Navigation Items</h3>
-            {cmsItems.length === 0 ? (
-              <p className="text-xs text-slate-400 py-6 text-center">No custom menu items added yet.</p>
-            ) : (
-              cmsItems.map(m => (
-                <div key={m._id} className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-extrabold text-slate-900">{m.data?.label || m.name}</div>
-                    <div className="text-[11px] font-mono text-blue-600">{m.data?.url} • <span className="uppercase">{m.data?.placement}</span></div>
-                  </div>
-                  <button type="button" onClick={() => handleDeleteCmsItem(m._id)} className="text-rose-500 p-1.5 hover:bg-rose-50 rounded-lg">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>Active Navigation Items</Heading>
+            <VStack spacing={2} align="stretch">
+              {cmsItems.length === 0 ? (
+                <Text fontSize="xs" color="gray.400" py={6} textAlign="center">No custom menu items added yet.</Text>
+              ) : (
+                cmsItems.map(m => (
+                  <Flex key={m._id} p={3} border="1px solid" borderColor="gray.200" borderRadius="xl" justify="space-between" align="center">
+                    <Box>
+                      <Text fontSize="xs" fontWeight="700">{m.data?.label || m.name}</Text>
+                      <Text fontSize="11px" fontFamily="mono" color="blue.600">{m.data?.url} • {(m.data?.placement || '').toUpperCase()}</Text>
+                    </Box>
+                    <IconButton aria-label="Delete" icon={<Trash2 size={15} />} size="xs" colorScheme="red" variant="ghost" onClick={() => handleDeleteCmsItem(m._id)} />
+                  </Flex>
+                ))
+              )}
+            </VStack>
+          </Box>
+        </Grid>
       )}
 
       {/* HEADER & FOOTER */}
       {activeSection === 'header-footer' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 max-w-3xl">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Brand Name</label>
-              <input type="text" value={headerFooter.brandName} onChange={(e) => setHeaderFooter({ ...headerFooter, brandName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Support Phone</label>
-              <input type="text" value={headerFooter.phone} onChange={(e) => setHeaderFooter({ ...headerFooter, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Support Email</label>
-              <input type="text" value={headerFooter.email} onChange={(e) => setHeaderFooter({ ...headerFooter, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Header CTA Button Text</label>
-              <input type="text" value={headerFooter.ctaText} onChange={(e) => setHeaderFooter({ ...headerFooter, ctaText: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Footer About Description</label>
-            <textarea rows={3} value={headerFooter.footerAbout} onChange={(e) => setHeaderFooter({ ...headerFooter, footerAbout: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Copyright Text</label>
-            <input type="text" value={headerFooter.copyright} onChange={(e) => setHeaderFooter({ ...headerFooter, copyright: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-          </div>
-          <button
-            type="button"
-            onClick={() => handleSaveSingleton('header_footer', headerFooter)}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
-          >
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} maxW="750px" boxShadow="sm">
+          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} mb={4}>
+            <Box>
+              <Text fontSize="xs" fontWeight="700" mb={1}>Brand Name</Text>
+              <Input size="sm" borderRadius="xl" value={headerFooter.brandName} onChange={(e) => setHeaderFooter({ ...headerFooter, brandName: e.target.value })} />
+            </Box>
+            <Box>
+              <Text fontSize="xs" fontWeight="700" mb={1}>Support Phone</Text>
+              <Input size="sm" borderRadius="xl" value={headerFooter.phone} onChange={(e) => setHeaderFooter({ ...headerFooter, phone: e.target.value })} />
+            </Box>
+            <Box>
+              <Text fontSize="xs" fontWeight="700" mb={1}>Support Email</Text>
+              <Input size="sm" borderRadius="xl" value={headerFooter.email} onChange={(e) => setHeaderFooter({ ...headerFooter, email: e.target.value })} />
+            </Box>
+            <Box>
+              <Text fontSize="xs" fontWeight="700" mb={1}>Header CTA Button Text</Text>
+              <Input size="sm" borderRadius="xl" value={headerFooter.ctaText} onChange={(e) => setHeaderFooter({ ...headerFooter, ctaText: e.target.value })} />
+            </Box>
+          </SimpleGrid>
+          <Box mb={4}>
+            <Text fontSize="xs" fontWeight="700" mb={1}>Footer About Description</Text>
+            <Textarea size="sm" borderRadius="xl" rows={3} value={headerFooter.footerAbout} onChange={(e) => setHeaderFooter({ ...headerFooter, footerAbout: e.target.value })} />
+          </Box>
+          <Box mb={4}>
+            <Text fontSize="xs" fontWeight="700" mb={1}>Copyright Text</Text>
+            <Input size="sm" borderRadius="xl" value={headerFooter.copyright} onChange={(e) => setHeaderFooter({ ...headerFooter, copyright: e.target.value })} />
+          </Box>
+          <Button size="sm" colorScheme="blue" borderRadius="xl" onClick={() => handleSaveSingleton('header_footer', headerFooter)}>
             Save Header &amp; Footer
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
 
       {/* MEDIA LIBRARY */}
       {activeSection === 'media' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-          <div className="flex items-center justify-between border-b pb-3">
-            <h3 className="text-sm font-extrabold text-slate-900">Uploaded Images ({cmsItems.length})</h3>
-            <label className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
-              <span>Upload Image</span>
-              <input type="file" accept="image/*" onChange={handleMediaUpload} className="hidden" />
-            </label>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+          <Flex justify="space-between" align="center" borderBottom="1px solid" borderColor="gray.100" pb={3} mb={4}>
+            <Heading size="xs">Uploaded Images ({cmsItems.length})</Heading>
+            <Button as="label" size="sm" colorScheme="blue" borderRadius="xl" leftIcon={<Upload size={14} />} cursor="pointer">
+              Upload Image
+              <input type="file" accept="image/*" onChange={handleMediaUpload} style={{ display: 'none' }} />
+            </Button>
+          </Flex>
+          <SimpleGrid columns={{ base: 2, sm: 3, md: 5 }} spacing={3}>
             {cmsItems.map(m => (
-              <div key={m._id} className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col">
-                <img src={`${UPLOAD_BASE_URL}${m.data?.url}`} alt={m.name} className="w-full h-28 object-cover" />
-                <div className="p-2 flex items-center justify-between gap-1 text-[10.5px]">
-                  <span className="truncate font-semibold text-slate-700">{m.name}</span>
-                  <button type="button" onClick={() => handleDeleteCmsItem(m._id)} className="text-rose-500 hover:text-rose-700">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+              <Box key={m._id} border="1px solid" borderColor="gray.200" borderRadius="xl" overflow="hidden" bg="gray.50">
+                <Image src={`${UPLOAD_BASE_URL}${m.data?.url}`} alt={m.name} w="full" h="110px" objectFit="cover" />
+                <Flex p={2} justify="space-between" align="center">
+                  <Text fontSize="11px" fontWeight="600" noOfLines={1}>{m.name}</Text>
+                  <IconButton aria-label="Delete" icon={<Trash2 size={13} />} size="xs" colorScheme="red" variant="ghost" onClick={() => handleDeleteCmsItem(m._id)} />
+                </Flex>
+              </Box>
             ))}
-          </div>
-        </div>
+          </SimpleGrid>
+        </Box>
       )}
 
       {/* FAQS MANAGEMENT */}
       {activeSection === 'faqs' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <h3 className="text-sm font-extrabold text-slate-900">Add New FAQ</h3>
-            <input
-              type="text"
-              value={newFaq.question}
-              onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })}
-              placeholder="Question"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
-            />
-            <textarea
-              rows={3}
-              value={newFaq.answer}
-              onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })}
-              placeholder="Answer"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <button
-              type="button"
-              onClick={() => newFaq.question && newFaq.answer && handleCreateCmsItem('faq', newFaq.question, newFaq, () => setNewFaq({ question: '', answer: '', category: 'General' }))}
-              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
-            >
-              + Add FAQ
-            </button>
-          </div>
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-            <h3 className="text-sm font-extrabold text-slate-900">FAQs List</h3>
-            {cmsItems.map(f => (
-              <div key={f._id} className="p-3 rounded-xl border border-slate-200 flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-xs font-extrabold text-slate-900">{f.data?.question || f.name}</div>
-                  <p className="text-xs text-slate-600 mt-1">{f.data?.answer}</p>
-                </div>
-                <button type="button" onClick={() => handleDeleteCmsItem(f._id)} className="text-rose-500 p-1"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Grid templateColumns={{ base: '1fr', lg: '1fr 2fr' }} gap={5}>
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>Add New FAQ</Heading>
+            <VStack spacing={3} align="stretch">
+              <Input size="sm" borderRadius="xl" value={newFaq.question} onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })} placeholder="Question" />
+              <Textarea size="sm" borderRadius="xl" rows={3} value={newFaq.answer} onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })} placeholder="Answer" />
+              <Button size="sm" colorScheme="blue" borderRadius="xl" onClick={() => newFaq.question && newFaq.answer && handleCreateCmsItem('faq', newFaq.question, newFaq, () => setNewFaq({ question: '', answer: '', category: 'General' }))}>
+                + Add FAQ
+              </Button>
+            </VStack>
+          </Box>
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>FAQs List</Heading>
+            <VStack spacing={2.5} align="stretch">
+              {cmsItems.map(f => (
+                <Flex key={f._id} p={3} border="1px solid" borderColor="gray.200" borderRadius="xl" justify="space-between" align="start" gap={3}>
+                  <Box>
+                    <Text fontSize="xs" fontWeight="800">{f.data?.question || f.name}</Text>
+                    <Text fontSize="xs" color="gray.600" mt={1}>{f.data?.answer}</Text>
+                  </Box>
+                  <IconButton aria-label="Delete" icon={<Trash2 size={14} />} size="xs" colorScheme="red" variant="ghost" onClick={() => handleDeleteCmsItem(f._id)} />
+                </Flex>
+              ))}
+            </VStack>
+          </Box>
+        </Grid>
       )}
 
       {/* PAGE TEMPLATES */}
       {activeSection === 'templates' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={4}>
           {cmsItems.map(tpl => (
-            <div key={tpl._id} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-2xs">
-              <div className="text-sm font-extrabold text-slate-900">{tpl.name}</div>
-              <p className="text-xs text-slate-500">{tpl.data?.description}</p>
-              <div className="text-[11px] font-bold text-blue-600">{tpl.data?.sections?.length || 0} Pre-configured Sections</div>
-              <button
-                type="button"
-                onClick={() => navigate('/web-pages/add')}
-                className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
-              >
-                Use Template
-              </button>
-            </div>
+            <Card key={tpl._id} borderRadius="2xl" border="1px solid" borderColor="gray.200" boxShadow="sm">
+              <CardBody>
+                <Heading size="xs" mb={1.5}>{tpl.name}</Heading>
+                <Text fontSize="xs" color="gray.500" mb={2}>{tpl.data?.description}</Text>
+                <Badge colorScheme="blue" mb={3}>{tpl.data?.sections?.length || 0} Pre-configured Sections</Badge>
+                <Button w="full" size="sm" colorScheme="blue" borderRadius="xl" onClick={() => navigate('/web-pages/add')}>
+                  Use Template
+                </Button>
+              </CardBody>
+            </Card>
           ))}
-        </div>
+        </SimpleGrid>
       )}
 
       {/* REDIRECTS (301 / 308) */}
       {activeSection === 'redirects' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <h3 className="text-sm font-extrabold text-slate-900">Add Redirect Rule</h3>
-            <input
-              type="text"
-              value={newRedirect.fromSlug}
-              onChange={(e) => setNewRedirect({ ...newRedirect, fromSlug: e.target.value })}
-              placeholder="From Slug (e.g. /old-cook-page)"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono"
-            />
-            <input
-              type="text"
-              value={newRedirect.toUrl}
-              onChange={(e) => setNewRedirect({ ...newRedirect, toUrl: e.target.value })}
-              placeholder="To URL (e.g. /hire-cook-in-lucknow)"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono"
-            />
-            <select
-              value={newRedirect.code}
-              onChange={(e) => setNewRedirect({ ...newRedirect, code: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-            >
-              <option value="301">301 (Permanent Redirect)</option>
-              <option value="308">308 (Permanent Preserve Method)</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => newRedirect.fromSlug && newRedirect.toUrl && handleCreateCmsItem('redirect', `${newRedirect.fromSlug} -> ${newRedirect.toUrl}`, newRedirect, () => setNewRedirect({ fromSlug: '', toUrl: '', code: '301' }))}
-              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
-            >
-              + Add Redirect
-            </button>
-          </div>
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-            <h3 className="text-sm font-extrabold text-slate-900">Active Redirects</h3>
-            {cmsItems.map(r => (
-              <div key={r._id} className="p-3 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                <div className="font-mono">
-                  <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold mr-2">{r.data?.code || 301}</span>
-                  <span className="text-slate-700">/{r.data?.fromSlug}</span> → <span className="text-emerald-700 font-bold">{r.data?.toUrl}</span>
-                </div>
-                <button type="button" onClick={() => handleDeleteCmsItem(r._id)} className="text-rose-500 p-1"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Grid templateColumns={{ base: '1fr', lg: '1fr 2fr' }} gap={5}>
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>Add Redirect Rule</Heading>
+            <VStack spacing={3} align="stretch">
+              <Input size="sm" borderRadius="xl" fontFamily="mono" value={newRedirect.fromSlug} onChange={(e) => setNewRedirect({ ...newRedirect, fromSlug: e.target.value })} placeholder="From Slug (e.g. /old-cook-page)" />
+              <Input size="sm" borderRadius="xl" fontFamily="mono" value={newRedirect.toUrl} onChange={(e) => setNewRedirect({ ...newRedirect, toUrl: e.target.value })} placeholder="To URL (e.g. /hire-cook-in-lucknow)" />
+              <Select size="sm" borderRadius="xl" value={newRedirect.code} onChange={(e) => setNewRedirect({ ...newRedirect, code: e.target.value })}>
+                <option value="301">301 (Permanent Redirect)</option>
+                <option value="308">308 (Permanent Preserve Method)</option>
+              </Select>
+              <Button size="sm" colorScheme="blue" borderRadius="xl" onClick={() => newRedirect.fromSlug && newRedirect.toUrl && handleCreateCmsItem('redirect', `${newRedirect.fromSlug} -> ${newRedirect.toUrl}`, newRedirect, () => setNewRedirect({ fromSlug: '', toUrl: '', code: '301' }))}>
+                + Add Redirect
+              </Button>
+            </VStack>
+          </Box>
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>Active Redirects</Heading>
+            <VStack spacing={2} align="stretch">
+              {cmsItems.map(r => (
+                <Flex key={r._id} p={3} border="1px solid" borderColor="gray.200" borderRadius="xl" justify="space-between" align="center" fontSize="xs">
+                  <Box fontFamily="mono">
+                    <Badge colorScheme="blue" mr={2}>{r.data?.code || 301}</Badge>
+                    <Text as="span">/{r.data?.fromSlug} → </Text>
+                    <Text as="span" color="green.600" fontWeight="700">{r.data?.toUrl}</Text>
+                  </Box>
+                  <IconButton aria-label="Delete" icon={<Trash2 size={14} />} size="xs" colorScheme="red" variant="ghost" onClick={() => handleDeleteCmsItem(r._id)} />
+                </Flex>
+              ))}
+            </VStack>
+          </Box>
+        </Grid>
       )}
 
       {/* SEO MANAGEMENT */}
       {activeSection === 'seo' && (
-        <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 max-w-2xl">
-            <h3 className="text-sm font-extrabold text-slate-900">Global SEO Defaults</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Meta Title Suffix</label>
-                <input type="text" value={globalSeo.defaultMetaTitleSuffix} onChange={(e) => setGlobalSeo({ ...globalSeo, defaultMetaTitleSuffix: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Google Verification Code</label>
-                <input type="text" value={globalSeo.googleVerificationCode} onChange={(e) => setGlobalSeo({ ...globalSeo, googleVerificationCode: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-              </div>
-            </div>
-            <button type="button" onClick={() => handleSaveSingleton('seo_global', globalSeo)} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs">
+        <VStack spacing={4} align="stretch">
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} maxW="700px" boxShadow="sm">
+            <Heading size="xs" mb={3}>Global SEO Defaults</Heading>
+            <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} mb={3}>
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1}>Meta Title Suffix</Text>
+                <Input size="sm" borderRadius="xl" value={globalSeo.defaultMetaTitleSuffix} onChange={(e) => setGlobalSeo({ ...globalSeo, defaultMetaTitleSuffix: e.target.value })} />
+              </Box>
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1}>Google Verification Code</Text>
+                <Input size="sm" borderRadius="xl" value={globalSeo.googleVerificationCode} onChange={(e) => setGlobalSeo({ ...globalSeo, googleVerificationCode: e.target.value })} />
+              </Box>
+            </SimpleGrid>
+            <Button size="sm" colorScheme="blue" borderRadius="xl" onClick={() => handleSaveSingleton('seo_global', globalSeo)}>
               Save Global SEO
-            </button>
-          </div>
+            </Button>
+          </Box>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <h3 className="text-sm font-extrabold text-slate-900 mb-3">Page-Level SEO Overview</h3>
-            <div className="space-y-2">
+          <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+            <Heading size="xs" mb={3}>Page-Level SEO Overview</Heading>
+            <VStack spacing={2} align="stretch">
               {pages.map(p => (
-                <div key={p._id} className="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-slate-900">{p.seo?.metaTitle || p.title}</div>
-                    <div className="text-[11px] font-mono text-emerald-700">https://zomocook.in/{p.slug}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{p.seo?.metaDescription || 'No meta description'}</div>
-                  </div>
-                  <button type="button" onClick={() => navigate(`/web-pages/edit/${p._id}`)} className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold shrink-0">
+                <Flex key={p._id} p={3} border="1px solid" borderColor="gray.200" borderRadius="xl" justify="space-between" align="center" gap={3}>
+                  <Box minW={0}>
+                    <Text fontSize="xs" fontWeight="800">{p.seo?.metaTitle || p.title}</Text>
+                    <Text fontSize="11px" fontFamily="mono" color="green.600">https://zomocook.in/{p.slug}</Text>
+                    <Text fontSize="11px" color="gray.500" noOfLines={1}>{p.seo?.metaDescription || 'No meta description'}</Text>
+                  </Box>
+                  <Button size="xs" colorScheme="blue" variant="outline" onClick={() => navigate(`/web-pages/edit/${p._id}`)}>
                     Edit SEO
-                  </button>
-                </div>
+                  </Button>
+                </Flex>
               ))}
-            </div>
-          </div>
-        </div>
+            </VStack>
+          </Box>
+        </VStack>
       )}
 
       {/* REVISION HISTORY */}
       {activeSection === 'revisions' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Select Page</label>
-              <select
-                value={selectedRevisionPageId}
-                onChange={(e) => setSelectedRevisionPageId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white min-w-[260px]"
-              >
-                {pages.map(p => (
-                  <option key={p._id} value={p._id}>{p.title} (/{p.slug})</option>
-                ))}
-              </select>
-            </div>
-          </div>
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} boxShadow="sm">
+          <Box mb={4} maxW="320px">
+            <Text fontSize="xs" fontWeight="700" mb={1}>Select Page</Text>
+            <Select size="sm" borderRadius="xl" value={selectedRevisionPageId} onChange={(e) => setSelectedRevisionPageId(e.target.value)}>
+              {pages.map(p => (
+                <option key={p._id} value={p._id}>{p.title} (/{p.slug})</option>
+              ))}
+            </Select>
+          </Box>
 
-          <div className="space-y-2">
+          <VStack spacing={2} align="stretch">
             {revisionsList.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4">No revision history found for this page.</p>
+              <Text fontSize="xs" color="gray.400" py={4}>No revision history found for this page.</Text>
             ) : (
               revisionsList.map((rev) => (
-                <div key={rev.version} className="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-extrabold text-slate-900">
-                      Version v{rev.version} — <span className="text-blue-600">{rev.note || 'Saved'}</span>
-                    </div>
-                    <div className="text-[11px] text-slate-500">
+                <Flex key={rev.version} p={3} border="1px solid" borderColor="gray.200" borderRadius="xl" justify="space-between" align="center" gap={3}>
+                  <Box>
+                    <Text fontSize="xs" fontWeight="800">
+                      Version v{rev.version} — <Text as="span" color="blue.600">{rev.note || 'Saved'}</Text>
+                    </Text>
+                    <Text fontSize="11px" color="gray.500">
                       By {rev.savedBy} • {new Date(rev.savedAt).toLocaleString()} • {rev.sections?.length || 0} sections
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRestoreRevision(rev.version)}
-                    className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" /> Restore
-                  </button>
-                </div>
+                    </Text>
+                  </Box>
+                  <Button size="xs" colorScheme="orange" variant="outline" leftIcon={<RotateCcw size={13} />} onClick={() => handleRestoreRevision(rev.version)}>
+                    Restore
+                  </Button>
+                </Flex>
               ))
             )}
-          </div>
-        </div>
+          </VStack>
+        </Box>
       )}
 
       {/* CMS SETTINGS */}
       {activeSection === 'settings' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 max-w-2xl">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Live Website Base URL</label>
-            <input type="text" value={cmsSettings.websiteBaseUrl} onChange={(e) => setCmsSettings({ ...cmsSettings, websiteBaseUrl: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Default Page Type</label>
-              <select value={cmsSettings.defaultPageType} onChange={(e) => setCmsSettings({ ...cmsSettings, defaultPageType: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
-                <option>Service Page</option>
-                <option>City Page</option>
-                <option>Landing Page</option>
-                <option>Blog Post</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Default Template</label>
-              <input type="text" value={cmsSettings.defaultTemplate} onChange={(e) => setCmsSettings({ ...cmsSettings, defaultTemplate: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input type="checkbox" checked={cmsSettings.enableAutoRevisions} onChange={(e) => setCmsSettings({ ...cmsSettings, enableAutoRevisions: e.target.checked })} className="accent-blue-600" />
-            <span>Automatically save Revision History on every draft/publish</span>
-          </label>
-          <button type="button" onClick={() => handleSaveSingleton('cms_settings', cmsSettings)} className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">
-            Save Builder Settings
-          </button>
-        </div>
+        <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="2xl" p={5} maxW="650px" boxShadow="sm">
+          <VStack spacing={4} align="stretch">
+            <Box>
+              <Text fontSize="xs" fontWeight="700" mb={1}>Live Website Base URL</Text>
+              <Input size="sm" borderRadius="xl" fontFamily="mono" value={cmsSettings.websiteBaseUrl} onChange={(e) => setCmsSettings({ ...cmsSettings, websiteBaseUrl: e.target.value })} />
+            </Box>
+            <SimpleGrid columns={2} spacing={3}>
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1}>Default Page Type</Text>
+                <Select size="sm" borderRadius="xl" value={cmsSettings.defaultPageType} onChange={(e) => setCmsSettings({ ...cmsSettings, defaultPageType: e.target.value })}>
+                  <option>Service Page</option>
+                  <option>City Page</option>
+                  <option>Landing Page</option>
+                  <option>Blog Post</option>
+                </Select>
+              </Box>
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1}>Default Template</Text>
+                <Input size="sm" borderRadius="xl" value={cmsSettings.defaultTemplate} onChange={(e) => setCmsSettings({ ...cmsSettings, defaultTemplate: e.target.value })} />
+              </Box>
+            </SimpleGrid>
+            <Checkbox isChecked={cmsSettings.enableAutoRevisions} onChange={(e) => setCmsSettings({ ...cmsSettings, enableAutoRevisions: e.target.checked })} size="sm">
+              Automatically save Revision History on every draft/publish
+            </Checkbox>
+            <Button size="sm" colorScheme="blue" borderRadius="xl" alignSelf="flex-start" onClick={() => handleSaveSingleton('cms_settings', cmsSettings)}>
+              Save Builder Settings
+            </Button>
+          </VStack>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

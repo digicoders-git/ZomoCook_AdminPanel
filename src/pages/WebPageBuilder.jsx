@@ -3,12 +3,19 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import {
+  Box, Flex, Grid, GridItem, Heading, Text, Button, Input, Select, Textarea,
+  Checkbox, HStack, VStack, SimpleGrid, Badge, IconButton, Image, Collapse,
+  Modal, ModalOverlay, ModalContent, ModalHeader, ModalBody, ModalCloseButton,
+  Spinner, Switch, FormControl, FormLabel, InputGroup, InputRightElement,
+  Tag as ChakraTag, TagLabel, TagCloseButton, Wrap, WrapItem
+} from '@chakra-ui/react';
+import {
   ArrowLeft, Eye, Save, Rocket, Check, Monitor, Tablet, Smartphone,
-  GripVertical, ArrowUp, ArrowDown, Copy, Edit3, Trash2, Plus, Search,
+  GripVertical, ArrowUp, ArrowDown, Copy, Trash2, Plus, Search,
   Image as ImageIcon, Type, LayoutGrid, Star, ListOrdered, Tag,
   MessageSquareQuote, HelpCircle, MousePointerClick, Images, Video,
   FileSpreadsheet, ChevronDown, ChevronUp, Settings2, Palette, Sliders,
-  Globe, X
+  Globe, X, Upload
 } from 'lucide-react';
 import API_BASE_URL, { UPLOAD_BASE_URL } from '../apiConfig';
 
@@ -195,9 +202,10 @@ const getAuthHeaders = () => {
 };
 
 const resolveImgUrl = (url) => {
-  if (!url) return '/chef-occasion.jpg';
+  if (!url) return 'https://zomocook.in/chef-occasion.jpg';
   if (url.startsWith('http') || url.startsWith('data:')) return url;
   if (url.startsWith('/uploads')) return `${UPLOAD_BASE_URL}${url}`;
+  if (url.startsWith('/')) return `https://zomocook.in${url}`;
   return url;
 };
 
@@ -298,7 +306,6 @@ export default function WebPageBuilder() {
           setLoading(false);
         }
       } else if (sections.length === 0) {
-        // Fallback initial sections from catalog
         const heroMeta = SECTION_CATALOG[0];
         const svcMeta = SECTION_CATALOG[2];
         const initialSecs = [
@@ -424,7 +431,6 @@ export default function WebPageBuilder() {
     });
   };
 
-  // Save Draft or Publish
   const handleSave = async (targetStatus) => {
     if (!title.trim() || !slug.trim()) {
       Swal.fire('Required', 'Page Title and Page URL / Slug are required.', 'warning');
@@ -508,1064 +514,1362 @@ export default function WebPageBuilder() {
     }
   };
 
+  const addKeyword = () => {
+    const kw = keywordInput.trim();
+    if (!kw) return;
+    if (!seo.keywords.includes(kw)) {
+      setSeo(prev => ({ ...prev, keywords: [...prev.keywords, kw] }));
+    }
+    setKeywordInput('');
+  };
+
   if (loading) {
     return (
-      <div className="p-10 text-center text-slate-600 font-semibold">
-        Loading Page Builder...
-      </div>
+      <Flex py={16} justify="center" align="center" gap={3}>
+        <Spinner color="blue.600" />
+        <Text fontWeight="bold" color="gray.600">Loading Page Builder...</Text>
+      </Flex>
     );
   }
 
-  const canvasWidthClass =
-    previewDevice === 'mobile'
-      ? 'max-w-[390px]'
-      : previewDevice === 'tablet'
-      ? 'max-w-[768px]'
-      : 'w-full';
+  const canvasMaxW = previewDevice === 'mobile' ? '390px' : previewDevice === 'tablet' ? '768px' : '100%';
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] -m-4 md:-m-6 flex flex-col">
+    <Box minH="100vh" bg="#F1F5F9" m={{ base: -3, md: -5 }} display="flex" flexDirection="column">
       {/* TOP BAR */}
-      <div className="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
+      <Flex
+        bg="white"
+        borderBottom="1px solid"
+        borderColor="gray.200"
+        px={5}
+        py={3}
+        align="center"
+        justify="space-between"
+        flexWrap="wrap"
+        gap={3}
+        position="sticky"
+        top={0}
+        zIndex={30}
+        boxShadow="xs"
+      >
+        <HStack spacing={3}>
+          <IconButton
+            aria-label="Back to All Pages"
+            icon={<ArrowLeft size={16} />}
+            size="sm"
+            variant="outline"
+            borderRadius="lg"
             onClick={() => navigate('/web-pages/all')}
-            className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-700"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-base font-extrabold text-slate-900 leading-tight">
+          />
+          <Box>
+            <Heading size="sm" color="gray.900" fontWeight="extrabold">
               {isEditMode ? 'Edit Page' : 'Add New Page'}
-            </h1>
-            <p className="text-xs text-slate-500">Web Page Management &gt; {isEditMode ? title : 'Add New Page'}</p>
-          </div>
-        </div>
+            </Heading>
+            <Text fontSize="xs" color="gray.500">
+              Web Page Management &gt; {isEditMode ? title : 'Add New Page'}
+            </Text>
+          </Box>
+        </HStack>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
+        <HStack spacing={2}>
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<Eye size={14} />}
+            borderRadius="xl"
             onClick={handleOpenPreview}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1.5"
           >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Preview</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
+            Preview
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<Save size={14} />}
+            borderRadius="xl"
+            isLoading={saving}
             onClick={() => handleSave('Draft')}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>Save Draft</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
+            Save Draft
+          </Button>
+          <Button
+            size="sm"
+            colorScheme="blue"
+            leftIcon={<Rocket size={14} />}
+            borderRadius="xl"
+            isLoading={saving}
             onClick={() => handleSave('Published')}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50"
           >
-            <Rocket className="w-3.5 h-3.5" />
-            <span>{saving ? 'Saving...' : 'Publish'}</span>
-          </button>
-        </div>
-      </div>
+            Publish
+          </Button>
+        </HStack>
+      </Flex>
 
       {/* METADATA BAR */}
-      <div className="bg-white border-b border-slate-200 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">
-            Page Title <span className="text-rose-500">*</span>
-          </label>
-          <input
-            type="text"
+      <SimpleGrid
+        columns={{ base: 1, sm: 2, lg: 5 }}
+        spacing={3}
+        bg="white"
+        borderBottom="1px solid"
+        borderColor="gray.200"
+        px={5}
+        py={3}
+      >
+        <FormControl>
+          <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
+            Page Title <Text as="span" color="red.500">*</Text>
+          </FormLabel>
+          <Input
+            size="sm"
+            borderRadius="lg"
+            fontWeight="semibold"
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
             placeholder="e.g. Hire a Cook in Lucknow"
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-600"
           />
-        </div>
+        </FormControl>
 
-        <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">
-            Page URL / Slug <span className="text-rose-500">*</span>
-          </label>
-          <div className="relative">
-            <input
-              type="text"
+        <FormControl>
+          <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
+            Page URL / Slug <Text as="span" color="red.500">*</Text>
+          </FormLabel>
+          <InputGroup size="sm">
+            <Input
+              borderRadius="lg"
+              fontWeight="semibold"
+              fontFamily="mono"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="/hire-cook-in-lucknow"
-              className="w-full pl-3 pr-7 py-2 rounded-lg border border-slate-200 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:border-blue-600"
             />
-            {slugAvailable ? (
-              <Check className="w-4 h-4 text-emerald-600 absolute right-2 top-1/2 -translate-y-1/2" />
-            ) : (
-              <X className="w-4 h-4 text-rose-500 absolute right-2 top-1/2 -translate-y-1/2" />
-            )}
-          </div>
-        </div>
+            <InputRightElement>
+              {slugAvailable ? <Check size={14} color="#16a34a" /> : <X size={14} color="#dc2626" />}
+            </InputRightElement>
+          </InputGroup>
+        </FormControl>
 
-        <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Page Type</label>
-          <select
-            value={pageType}
-            onChange={(e) => setPageType(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-blue-600"
-          >
-            <option>Service Page</option>
-            <option>City Page</option>
-            <option>Landing Page</option>
-            <option>Blog Post</option>
-            <option>Custom Page</option>
-          </select>
-        </div>
+        <FormControl>
+          <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
+            Page Type
+          </FormLabel>
+          <Select size="sm" borderRadius="lg" fontWeight="semibold" value={pageType} onChange={(e) => setPageType(e.target.value)}>
+            <option value="Service Page">Service Page</option>
+            <option value="City Page">City Page</option>
+            <option value="Blog Post">Blog Post</option>
+            <option value="Landing Page">Landing Page</option>
+            <option value="FAQ Page">FAQ Page</option>
+            <option value="Custom">Custom</option>
+          </Select>
+        </FormControl>
 
-        <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Template</label>
-          <select
-            value={template}
-            onChange={(e) => {
-              const chosen = templatesList.find(t => t.name === e.target.value);
-              if (chosen) applyTemplate(chosen);
-              else setTemplate(e.target.value);
-            }}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-blue-600"
-          >
+        <FormControl>
+          <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
+            Template
+          </FormLabel>
+          <Select size="sm" borderRadius="lg" fontWeight="semibold" value={template} onChange={(e) => setTemplate(e.target.value)}>
             <option value="Service Page Template">Service Page Template</option>
-            {templatesList.map(t => (
-              <option key={t._id} value={t.name}>{t.name}</option>
-            ))}
-            <option value="Blank">Blank Canvas</option>
-          </select>
-        </div>
+            <option value="City Landing Template">City Landing Template</option>
+            <option value="Blog Article Template">Blog Article Template</option>
+            <option value="Blank Canvas">Blank Canvas</option>
+          </Select>
+        </FormControl>
 
-        <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Page Status</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={`w-full px-3 py-2 rounded-lg border text-xs font-bold focus:outline-none ${
-              status === 'Published'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-amber-50 border-amber-200 text-amber-800'
-            }`}
-          >
+        <FormControl>
+          <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
+            Page Status
+          </FormLabel>
+          <Select size="sm" borderRadius="lg" fontWeight="bold" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="Draft">Draft</option>
             <option value="Published">Published</option>
-          </select>
-        </div>
-      </div>
+            <option value="Archived">Archived</option>
+          </Select>
+        </FormControl>
+      </SimpleGrid>
 
-      {/* MAIN 3-COLUMN STUDIO */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 items-start">
-        {/* LEFT PANEL: ADD SECTION */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="p-3.5 border-b border-slate-200">
-            <h2 className="text-sm font-extrabold text-slate-900">Add Section</h2>
-            <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mt-2.5">
-              <button
-                type="button"
+      {/* 3-COLUMN BUILDER WORKSPACE */}
+      <Grid
+        templateColumns={{ base: '1fr', xl: '265px 1fr 330px' }}
+        flex={1}
+        gap={4}
+        p={4}
+        alignItems="start"
+      >
+        {/* LEFT PANEL: ADD SECTION / TEMPLATES */}
+        <GridItem bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
+          <Box px={4} pt={4} pb={2}>
+            <Heading size="xs" fontWeight="extrabold" color="gray.900" mb={3}>Add Section</Heading>
+            <Grid templateColumns="1fr 1fr" bg="gray.100" p={1} borderRadius="xl" gap={1}>
+              <Button
+                size="xs"
+                borderRadius="lg"
+                variant={leftTab === 'sections' ? 'solid' : 'ghost'}
+                bg={leftTab === 'sections' ? 'white' : 'transparent'}
+                boxShadow={leftTab === 'sections' ? 'xs' : 'none'}
+                color={leftTab === 'sections' ? 'blue.600' : 'gray.600'}
                 onClick={() => setLeftTab('sections')}
-                className={`py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  leftTab === 'sections' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600'
-                }`}
               >
                 Sections
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="xs"
+                borderRadius="lg"
+                variant={leftTab === 'templates' ? 'solid' : 'ghost'}
+                bg={leftTab === 'templates' ? 'white' : 'transparent'}
+                boxShadow={leftTab === 'templates' ? 'xs' : 'none'}
+                color={leftTab === 'templates' ? 'blue.600' : 'gray.600'}
                 onClick={() => setLeftTab('templates')}
-                className={`py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  leftTab === 'templates' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600'
-                }`}
               >
                 Templates
-              </button>
-            </div>
-          </div>
+              </Button>
+            </Grid>
+          </Box>
 
-          <div className="p-2.5 space-y-2 max-h-[680px] overflow-y-auto">
+          <VStack spacing={2} p={3} maxH="680px" overflowY="auto" align="stretch">
             {leftTab === 'sections' ? (
               SECTION_CATALOG.map((item) => {
                 const IconComp = item.icon;
                 return (
-                  <button
+                  <Flex
                     key={item.type}
+                    as="button"
                     type="button"
                     onClick={() => addSectionFromCatalog(item)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 flex items-center gap-2.5 text-left transition-all group"
+                    align="center"
+                    gap={3}
+                    p={2.5}
+                    borderRadius="xl"
+                    border="1px solid"
+                    borderColor="gray.200"
+                    bg="white"
+                    textAlign="left"
+                    transition="all 0.15s"
+                    _hover={{ borderColor: 'blue.400', bg: 'blue.50', transform: 'translateY(-1px)' }}
                   >
-                    <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                      <IconComp className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-slate-800 truncate">{item.label}</div>
-                      <div className="text-[10.5px] text-slate-500 truncate">{item.desc}</div>
-                    </div>
-                  </button>
+                    <Flex w={8} h={8} borderRadius="lg" bg="blue.50" color="blue.600" align="center" justify="center" flexShrink={0}>
+                      <IconComp size={16} />
+                    </Flex>
+                    <Box flex={1} minW={0}>
+                      <Text fontSize="xs" fontWeight="bold" color="gray.900" noOfLines={1}>{item.label}</Text>
+                      <Text fontSize="10px" color="gray.500" noOfLines={1}>{item.desc}</Text>
+                    </Box>
+                    <Plus size={14} color="#94a3b8" />
+                  </Flex>
                 );
               })
             ) : (
-              templatesList.map((tpl) => (
-                <div
-                  key={tpl._id}
-                  className="p-3 rounded-xl border border-slate-200 hover:border-blue-400 space-y-2"
-                >
-                  <div className="text-xs font-extrabold text-slate-900">{tpl.name}</div>
-                  <p className="text-[11px] text-slate-500">{tpl.data?.description}</p>
-                  <button
-                    type="button"
-                    onClick={() => applyTemplate(tpl)}
-                    className="w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
-                  >
-                    Load Template
-                  </button>
-                </div>
-              ))
+              templatesList.length === 0 ? (
+                <Text fontSize="xs" color="gray.500" textAlign="center" py={6}>No saved templates found.</Text>
+              ) : (
+                templatesList.map((tpl) => (
+                  <Box key={tpl._id} p={3} borderRadius="xl" border="1px solid" borderColor="gray.200" bg="gray.50">
+                    <Text fontSize="xs" fontWeight="bold" color="gray.900">{tpl.name}</Text>
+                    <Text fontSize="11px" color="gray.500" mt={0.5} mb={2}>{tpl.data?.description || `${tpl.data?.sections?.length || 0} sections`}</Text>
+                    <Button size="xs" colorScheme="blue" w="full" onClick={() => applyTemplate(tpl)}>
+                      Apply Template
+                    </Button>
+                  </Box>
+                ))
+              )
             )}
-          </div>
-        </div>
+          </VStack>
+        </GridItem>
 
         {/* CENTER PANEL: LIVE PAGE BUILDER CANVAS + SEO */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            {/* Builder Canvas Toolbar */}
-            <div className="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                <GripVertical className="w-4 h-4 text-slate-400" />
-                <span>Page Builder</span>
-                <span className="text-[11px] font-medium text-slate-500 hidden sm:inline">
-                  (Drag &amp; Drop to Reorder Sections)
-                </span>
-              </div>
+        <GridItem minW={0}>
+          {/* BUILDER TOOLBAR */}
+          <Flex
+            bg="white"
+            borderRadius="2xl"
+            border="1px solid"
+            borderColor="gray.200"
+            px={4}
+            py={2.5}
+            mb={3}
+            align="center"
+            justify="space-between"
+            flexWrap="wrap"
+            gap={3}
+            boxShadow="xs"
+          >
+            <HStack spacing={2}>
+              <LayoutGrid size={15} color="#2563eb" />
+              <Text fontSize="xs" fontWeight="extrabold" color="gray.900">Page Builder</Text>
+              <Text fontSize="11px" color="gray.500" display={{ base: 'none', sm: 'inline' }}>
+                (Drag & Drop to Reorder Sections)
+              </Text>
+            </HStack>
 
-              <div className="flex items-center gap-3">
-                <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice('desktop')}
-                    className={`p-1.5 rounded-md ${previewDevice === 'desktop' ? 'bg-blue-600 text-white' : 'text-slate-500'}`}
-                    title="Desktop View"
+            <HStack spacing={3}>
+              <HStack bg="gray.100" p={1} borderRadius="lg" spacing={1}>
+                <IconButton
+                  aria-label="Desktop View"
+                  icon={<Monitor size={14} />}
+                  size="xs"
+                  colorScheme={previewDevice === 'desktop' ? 'blue' : 'gray'}
+                  variant={previewDevice === 'desktop' ? 'solid' : 'ghost'}
+                  onClick={() => setPreviewDevice('desktop')}
+                />
+                <IconButton
+                  aria-label="Tablet View"
+                  icon={<Tablet size={14} />}
+                  size="xs"
+                  colorScheme={previewDevice === 'tablet' ? 'blue' : 'gray'}
+                  variant={previewDevice === 'tablet' ? 'solid' : 'ghost'}
+                  onClick={() => setPreviewDevice('tablet')}
+                />
+                <IconButton
+                  aria-label="Mobile View"
+                  icon={<Smartphone size={14} />}
+                  size="xs"
+                  colorScheme={previewDevice === 'mobile' ? 'blue' : 'gray'}
+                  variant={previewDevice === 'mobile' ? 'solid' : 'ghost'}
+                  onClick={() => setPreviewDevice('mobile')}
+                />
+              </HStack>
+
+              <HStack spacing={2}>
+                <Text fontSize="xs" fontWeight="semibold" color="gray.600">Full Width</Text>
+                <Switch size="sm" colorScheme="blue" isChecked={isFullWidth} onChange={(e) => setIsFullWidth(e.target.checked)} />
+              </HStack>
+            </HStack>
+          </Flex>
+
+          {/* CANVAS */}
+          <Box
+            mx="auto"
+            maxW={canvasMaxW}
+            w="full"
+            bg="white"
+            borderRadius="2xl"
+            border="1px solid"
+            borderColor="gray.200"
+            overflow="hidden"
+            boxShadow="sm"
+            transition="max-width 0.2s"
+          >
+            {/* Simulated Website Header */}
+            <Flex px={5} py={3} borderBottom="1px solid" borderColor="gray.100" align="center" justify="space-between" bg="white">
+              <HStack spacing={2}>
+                <Box w={6} h={6} borderRadius="md" bg="red.600" color="white" display="flex" alignItems="center" justifyContent="center" fontSize="xs" fontWeight="extrabold">
+                  Z
+                </Box>
+                <Text fontSize="xs" fontWeight="extrabold" color="gray.900">Zomocook</Text>
+              </HStack>
+              <HStack spacing={4} fontSize="11px" color="gray.500" fontWeight="semibold" display={{ base: 'none', md: 'flex' }}>
+                <Text>Home</Text>
+                <Text>Services</Text>
+                <Text>For Business</Text>
+                <Text>About Us</Text>
+                <Text>Contact</Text>
+              </HStack>
+              <Badge colorScheme="red" variant="solid" fontSize="10px" px={2.5} py={1} borderRadius="md">
+                Hire Staff Now
+              </Badge>
+            </Flex>
+
+            {/* Sections List */}
+            {sections.length === 0 ? (
+              <Flex py={16} direction="column" align="center" justify="center" color="gray.400">
+                <LayoutGrid size={36} />
+                <Text fontSize="sm" fontWeight="bold" mt={2} color="gray.600">Canvas is Empty</Text>
+                <Text fontSize="xs">Click any block in "Add Section" on the left to build your page.</Text>
+              </Flex>
+            ) : (
+              sections.map((sec, idx) => {
+                const isSelected = sec.id === selectedSectionId;
+                return (
+                  <Box
+                    key={sec.id}
+                    draggable
+                    onDragStart={() => setDragIndex(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragIndex === null || dragIndex === idx) return;
+                      const next = [...sections];
+                      const [moved] = next.splice(dragIndex, 1);
+                      next.splice(idx, 0, moved);
+                      setSections(next);
+                      setDragIndex(null);
+                    }}
+                    onClick={() => setSelectedSectionId(sec.id)}
+                    position="relative"
+                    cursor="pointer"
+                    border="2px solid"
+                    borderColor={isSelected ? 'blue.500' : 'transparent'}
+                    opacity={sec.enabled === false ? 0.45 : 1}
+                    _hover={{ borderColor: isSelected ? 'blue.500' : 'blue.200' }}
                   >
-                    <Monitor className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice('tablet')}
-                    className={`p-1.5 rounded-md ${previewDevice === 'tablet' ? 'bg-blue-600 text-white' : 'text-slate-500'}`}
-                    title="Tablet View"
-                  >
-                    <Tablet className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice('mobile')}
-                    className={`p-1.5 rounded-md ${previewDevice === 'mobile' ? 'bg-blue-600 text-white' : 'text-slate-500'}`}
-                    title="Mobile View"
-                  >
-                    <Smartphone className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                    {/* Section Hover/Selected Control Bar */}
+                    <Flex
+                      position="absolute"
+                      top={2}
+                      left={2}
+                      right={2}
+                      zIndex={10}
+                      justify="space-between"
+                      align="center"
+                      pointerEvents="none"
+                    >
+                      <HStack
+                        bg="blue.600"
+                        color="white"
+                        px={2}
+                        py={0.5}
+                        borderRadius="md"
+                        fontSize="10px"
+                        fontWeight="bold"
+                        spacing={1}
+                        pointerEvents="auto"
+                      >
+                        <GripVertical size={11} />
+                        <Text>{sec.label || sec.type}</Text>
+                        {sec.enabled === false && <Badge colorScheme="yellow" fontSize="9px">Hidden</Badge>}
+                      </HStack>
 
-                <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
-                  <span>Full Width</span>
-                  <input
-                    type="checkbox"
-                    checked={isFullWidth}
-                    onChange={(e) => setIsFullWidth(e.target.checked)}
-                    className="accent-blue-600"
-                  />
-                </label>
-              </div>
-            </div>
+                      {isSelected && (
+                        <HStack bg="blue.600" p={1} borderRadius="lg" spacing={0.5} pointerEvents="auto" boxShadow="md">
+                          <IconButton
+                            aria-label="Move Up"
+                            icon={<ArrowUp size={12} />}
+                            size="xs"
+                            colorScheme="whiteAlpha"
+                            variant="ghost"
+                            color="white"
+                            onClick={(e) => { e.stopPropagation(); moveSection(idx, -1); }}
+                          />
+                          <IconButton
+                            aria-label="Move Down"
+                            icon={<ArrowDown size={12} />}
+                            size="xs"
+                            colorScheme="whiteAlpha"
+                            variant="ghost"
+                            color="white"
+                            onClick={(e) => { e.stopPropagation(); moveSection(idx, 1); }}
+                          />
+                          <IconButton
+                            aria-label="Duplicate"
+                            icon={<Copy size={12} />}
+                            size="xs"
+                            colorScheme="whiteAlpha"
+                            variant="ghost"
+                            color="white"
+                            onClick={(e) => { e.stopPropagation(); duplicateSection(idx); }}
+                          />
+                          <IconButton
+                            aria-label="Delete"
+                            icon={<Trash2 size={12} />}
+                            size="xs"
+                            colorScheme="red"
+                            variant="solid"
+                            onClick={(e) => { e.stopPropagation(); deleteSection(sec.id); }}
+                          />
+                        </HStack>
+                      )}
+                    </Flex>
 
-            {/* Live Preview Canvas */}
-            <div className="p-3 sm:p-4 bg-slate-100/80 min-h-[420px]">
-              <div className={`mx-auto bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all ${canvasWidthClass}`}>
-                {/* Simulated Website Header */}
-                <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between text-[11px] bg-white">
-                  <span className="font-black text-rose-600 text-sm">Zomocook</span>
-                  <div className="hidden sm:flex items-center gap-3 text-slate-600 font-semibold">
-                    <span>Home</span>
-                    <span>Services</span>
-                    <span>For Business</span>
-                    <span>About Us</span>
-                    <span>Contact</span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-md bg-rose-600 text-white font-bold text-[10px]">
-                    Hire Staff Now
-                  </span>
-                </div>
+                    {/* Section Visual Preview */}
+                    <SectionCanvasPreview section={sec} />
+                  </Box>
+                );
+              })
+            )}
+          </Box>
 
-                {/* Sections List */}
-                {sections.length === 0 ? (
-                  <div className="p-12 text-center text-slate-400 text-xs font-semibold">
-                    Click any section on the left to add it to this page.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100">
-                    {sections.map((sec, idx) => {
-                      const isSelected = sec.id === selectedSectionId;
-                      return (
-                        <div
-                          key={sec.id}
-                          draggable
-                          onDragStart={() => setDragIndex(idx)}
-                          onDragOver={(e) => e.preventDefault()}
-                          onDrop={() => {
-                            if (dragIndex === null || dragIndex === idx) return;
-                            const next = [...sections];
-                            const [moved] = next.splice(dragIndex, 1);
-                            next.splice(idx, 0, moved);
-                            setSections(next);
-                            setDragIndex(null);
-                          }}
-                          onClick={() => setSelectedSectionId(sec.id)}
-                          style={{
-                            backgroundColor: sec.design?.backgroundColor || '#ffffff',
-                            color: sec.design?.textColor || '#0f172a'
-                          }}
-                          className={`relative p-4 sm:p-5 cursor-pointer transition-all ${
-                            isSelected ? 'ring-2 ring-inset ring-blue-500' : 'hover:ring-1 hover:ring-inset hover:ring-blue-300'
-                          } ${!sec.enabled ? 'opacity-45' : ''}`}
-                        >
-                          {/* Section Label & Action Bar */}
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">
-                              {sec.label || sec.type} {!sec.enabled && '(Disabled)'}
-                            </span>
-
-                            <div className="flex items-center gap-1 bg-blue-600 text-white rounded-md px-1.5 py-0.5 shadow-xs" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" onClick={() => moveSection(idx, -1)} className="p-0.5 hover:bg-blue-700 rounded" title="Move Up"><ArrowUp className="w-3 h-3" /></button>
-                              <button type="button" onClick={() => moveSection(idx, 1)} className="p-0.5 hover:bg-blue-700 rounded" title="Move Down"><ArrowDown className="w-3 h-3" /></button>
-                              <button type="button" onClick={() => duplicateSection(idx)} className="p-0.5 hover:bg-blue-700 rounded" title="Duplicate"><Copy className="w-3 h-3" /></button>
-                              <button type="button" onClick={() => setSelectedSectionId(sec.id)} className="p-0.5 hover:bg-blue-700 rounded" title="Edit"><Edit3 className="w-3 h-3" /></button>
-                              <button type="button" onClick={() => deleteSection(sec.id)} className="p-0.5 bg-rose-500 hover:bg-rose-600 rounded" title="Delete"><Trash2 className="w-3 h-3" /></button>
-                            </div>
-                          </div>
-
-                          {/* Lightweight Live Section Preview */}
-                          {sec.type === 'hero' && (
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                              <div className="sm:col-span-7 space-y-1.5">
-                                <h3 className="text-lg font-black leading-tight">{sec.content?.heading}</h3>
-                                <p className="text-[11px] opacity-80">{sec.content?.subheading}</p>
-                                <div className="flex flex-wrap gap-2 pt-1">
-                                  {(sec.content?.features || []).map((f, fi) => (
-                                    <span key={fi} className="text-[10px] font-bold text-rose-700">✓ {f}</span>
-                                  ))}
-                                </div>
-                                <div className="flex flex-wrap gap-2 pt-1.5">
-                                  <span className="px-3 py-1 rounded-md bg-rose-600 text-white text-[10px] font-bold">
-                                    {sec.content?.primaryBtnText || 'Hire Now'}
-                                  </span>
-                                  {sec.content?.secondaryBtnText && (
-                                    <span className="px-3 py-1 rounded-md border border-slate-300 bg-white text-slate-800 text-[10px] font-bold">
-                                      {sec.content.secondaryBtnText}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="sm:col-span-5">
-                                <img
-                                  src={resolveImgUrl(sec.content?.image)}
-                                  alt="Hero"
-                                  className="w-full h-28 object-cover rounded-xl border border-slate-200"
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          {sec.type === 'services' && (
-                            <div className="text-center space-y-2">
-                              {sec.content?.badge && (
-                                <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
-                                  {sec.content.badge}
-                                </span>
-                              )}
-                              <h4 className="text-sm font-black">{sec.content?.heading}</h4>
-                              <p className="text-[11px] opacity-75">{sec.content?.subheading}</p>
-                              <div className={`grid gap-2 pt-1 ${previewDevice === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'}`}>
-                                {(sec.content?.cards || []).map((c, ci) => (
-                                  <div key={ci} className="p-2 rounded-lg border border-slate-200 bg-white text-left">
-                                    <div className="text-base">{c.icon}</div>
-                                    <div className="text-[11px] font-extrabold text-slate-900 mt-0.5">{c.title}</div>
-                                    <div className="text-[9.5px] text-slate-500 leading-tight mt-0.5">{c.description}</div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {sec.type !== 'hero' && sec.type !== 'services' && (
-                            <div className="space-y-1">
-                              <h4 className="text-sm font-extrabold">{sec.content?.heading || sec.label}</h4>
-                              <p className="text-[11px] opacity-75 line-clamp-2">
-                                {sec.content?.subheading || sec.content?.body || sec.content?.caption || 'Section content configured in Right Panel.'}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* SEO & SEARCH SETTINGS PANEL */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <button
-              type="button"
+          {/* SEO & SEARCH SETTINGS */}
+          <Box mt={4} bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
+            <Flex
+              px={5}
+              py={3.5}
+              align="center"
+              justify="space-between"
+              cursor="pointer"
               onClick={() => setSeoOpen(!seoOpen)}
-              className="w-full px-4 py-3 flex items-center justify-between bg-blue-50/40 border-b border-slate-200 text-left"
+              borderBottom={seoOpen ? '1px solid' : 'none'}
+              borderColor="gray.100"
             >
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-blue-600" />
-                <div>
-                  <div className="text-xs font-extrabold text-slate-900">SEO &amp; Search Settings</div>
-                  <div className="text-[10.5px] text-slate-500">Manage how your page appears in search engines (Google, Bing, etc.)</div>
-                </div>
-              </div>
-              {seoOpen ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
-            </button>
+              <HStack spacing={2.5}>
+                <Flex w={8} h={8} borderRadius="lg" bg="blue.50" color="blue.600" align="center" justify="center">
+                  <Search size={16} />
+                </Flex>
+                <Box>
+                  <Heading size="xs" fontWeight="extrabold" color="gray.900">SEO &amp; Search Settings</Heading>
+                  <Text fontSize="11px" color="gray.500">Manage how your page appears in search engines (Google, Bing, etc.)</Text>
+                </Box>
+              </HStack>
+              {seoOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </Flex>
 
-            {seoOpen && (
-              <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div>
-                    <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-                      <span>Meta Title *</span>
-                      <span className="text-slate-400">{(seo.metaTitle || '').length} / 70</span>
-                    </div>
-                    <input
-                      type="text"
+            <Collapse in={seoOpen} animateOpacity>
+              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} p={5}>
+                <VStack spacing={3} align="stretch">
+                  <FormControl>
+                    <Flex justify="space-between" mb={1}>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700" m={0}>Meta Title *</FormLabel>
+                      <Text fontSize="11px" color={(seo.metaTitle?.length || 0) > 70 ? 'red.500' : 'gray.400'}>
+                        {seo.metaTitle?.length || 0} / 70
+                      </Text>
+                    </Flex>
+                    <Input
+                      size="sm"
+                      borderRadius="lg"
                       value={seo.metaTitle}
-                      onChange={(e) => setSeo({ ...seo, metaTitle: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-600"
+                      onChange={(e) => setSeo(prev => ({ ...prev, metaTitle: e.target.value }))}
                     />
-                  </div>
+                  </FormControl>
 
-                  <div>
-                    <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-                      <span>Meta Description *</span>
-                      <span className="text-slate-400">{(seo.metaDescription || '').length} / 160</span>
-                    </div>
-                    <textarea
+                  <FormControl>
+                    <Flex justify="space-between" mb={1}>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700" m={0}>Meta Description *</FormLabel>
+                      <Text fontSize="11px" color={(seo.metaDescription?.length || 0) > 160 ? 'red.500' : 'gray.400'}>
+                        {seo.metaDescription?.length || 0} / 160
+                      </Text>
+                    </Flex>
+                    <Textarea
+                      size="sm"
                       rows={3}
+                      borderRadius="lg"
                       value={seo.metaDescription}
-                      onChange={(e) => setSeo({ ...seo, metaDescription: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                      onChange={(e) => setSeo(prev => ({ ...prev, metaDescription: e.target.value }))}
                     />
-                  </div>
-                </div>
+                  </FormControl>
+                </VStack>
 
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Search Keywords (Focus &amp; Related)
-                    </label>
-                    <div className="flex flex-wrap gap-1.5 p-2 rounded-lg border border-slate-200 min-h-[60px] bg-slate-50/50">
-                      {(seo.keywords || []).map((kw, ki) => (
-                        <span key={ki} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[11px] font-bold">
-                          {kw}
-                          <button
-                            type="button"
-                            onClick={() => setSeo({ ...seo, keywords: seo.keywords.filter((_, i) => i !== ki) })}
-                            className="text-blue-600 hover:text-rose-600"
-                          >
-                            ×
-                          </button>
-                        </span>
+                <VStack spacing={3} align="stretch">
+                  <FormControl>
+                    <FormLabel fontSize="xs" fontWeight="bold" color="gray.700" mb={1}>
+                      Search Keywords (Focus &amp; Related) *
+                    </FormLabel>
+                    <Wrap spacing={1.5} p={2} border="1px solid" borderColor="gray.200" borderRadius="lg" mb={2} minH="42px">
+                      {(seo.keywords || []).map((kw, i) => (
+                        <WrapItem key={i}>
+                          <ChakraTag size="sm" colorScheme="blue" borderRadius="full">
+                            <TagLabel>{kw}</TagLabel>
+                            <TagCloseButton
+                              onClick={() => setSeo(prev => ({ ...prev, keywords: prev.keywords.filter((_, idx) => idx !== i) }))}
+                            />
+                          </ChakraTag>
+                        </WrapItem>
                       ))}
-                      <input
-                        type="text"
+                    </Wrap>
+                    <HStack>
+                      <Input
+                        size="sm"
+                        borderRadius="lg"
+                        placeholder="Add keyword and press Enter"
                         value={keywordInput}
                         onChange={(e) => setKeywordInput(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && keywordInput.trim()) {
+                          if (e.key === 'Enter') {
                             e.preventDefault();
-                            setSeo({ ...seo, keywords: [...(seo.keywords || []), keywordInput.trim()] });
-                            setKeywordInput('');
+                            addKeyword();
                           }
                         }}
-                        placeholder="Add keyword and press Enter..."
-                        className="flex-1 min-w-[140px] bg-transparent text-xs focus:outline-none"
                       />
-                    </div>
-                  </div>
+                      <Button size="sm" onClick={addKeyword}>Add</Button>
+                    </HStack>
+                  </FormControl>
 
-                  <div className="space-y-1.5 text-xs">
-                    <div className="text-[11px] font-bold text-slate-700">Additional SEO Options</div>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={seo.indexPage}
-                        onChange={(e) => setSeo({ ...seo, indexPage: e.target.checked })}
-                        className="accent-blue-600"
+                  <Box pt={1}>
+                    <Text fontSize="xs" fontWeight="bold" color="gray.700" mb={2}>Additional SEO Options</Text>
+                    <VStack align="start" spacing={2}>
+                      <Checkbox
+                        size="sm"
+                        colorScheme="blue"
+                        isChecked={seo.indexPage}
+                        onChange={(e) => setSeo(prev => ({ ...prev, indexPage: e.target.checked }))}
+                      >
+                        <Text fontSize="xs">Index this page (Allow in search results)</Text>
+                      </Checkbox>
+                      <Checkbox
+                        size="sm"
+                        colorScheme="blue"
+                        isChecked={seo.followLinks}
+                        onChange={(e) => setSeo(prev => ({ ...prev, followLinks: e.target.checked }))}
+                      >
+                        <Text fontSize="xs">Follow links (Pass SEO value)</Text>
+                      </Checkbox>
+                      <Input
+                        size="xs"
+                        borderRadius="md"
+                        placeholder="Canonical URL (optional, e.g. https://zomocook.in/hire-cook)"
+                        value={seo.canonicalUrl}
+                        onChange={(e) => setSeo(prev => ({ ...prev, canonicalUrl: e.target.value }))}
                       />
-                      <span>Index this page (Allow in search results)</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={seo.followLinks}
-                        onChange={(e) => setSeo({ ...seo, followLinks: e.target.checked })}
-                        className="accent-blue-600"
-                      />
-                      <span>Follow links (Pass SEO value)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={seo.canonicalUrl}
-                      onChange={(e) => setSeo({ ...seo, canonicalUrl: e.target.value })}
-                      placeholder="Optional Canonical URL (https://zomocook.in/...)"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs mt-1"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+                    </VStack>
+                  </Box>
+                </VStack>
+              </SimpleGrid>
+            </Collapse>
+          </Box>
+        </GridItem>
 
         {/* RIGHT PANEL: SECTION SETTINGS */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="p-3.5 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-900">Section Settings</h2>
+        <GridItem bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
+          <Flex px={4} py={3} borderBottom="1px solid" borderColor="gray.100" align="center" justify="space-between">
+            <Heading size="xs" fontWeight="extrabold" color="gray.900">Section Settings</Heading>
             {selectedSection && (
-              <label className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer">
-                <span>Enabled</span>
-                <input
-                  type="checkbox"
-                  checked={selectedSection.enabled}
+              <HStack spacing={2}>
+                <Text fontSize="11px" fontWeight="bold" color={selectedSection.enabled !== false ? 'green.600' : 'gray.400'}>
+                  {selectedSection.enabled !== false ? 'Enabled' : 'Hidden'}
+                </Text>
+                <Switch
+                  size="sm"
+                  colorScheme="green"
+                  isChecked={selectedSection.enabled !== false}
                   onChange={(e) => updateSelectedSection({ enabled: e.target.checked })}
-                  className="accent-emerald-600"
                 />
-              </label>
+              </HStack>
             )}
-          </div>
+          </Flex>
 
           {!selectedSection ? (
-            <div className="p-6 text-center text-xs text-slate-400">
-              Select a section from the canvas to edit its settings.
-            </div>
+            <Box p={8} textAlign="center" color="gray.400">
+              <Settings2 size={28} style={{ margin: '0 auto 8px' }} />
+              <Text fontSize="xs" fontWeight="bold" color="gray.600">No Section Selected</Text>
+              <Text fontSize="11px">Click any section on the canvas to edit its content, design, or advanced settings.</Text>
+            </Box>
           ) : (
-            <div className="p-3.5 space-y-3 max-h-[760px] overflow-y-auto">
-              {/* Tabs: Content | Design | Advanced */}
-              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setRightTab('content')}
-                  className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 ${
-                    rightTab === 'content' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600'
-                  }`}
-                >
-                  <Settings2 className="w-3 h-3" /> Content
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRightTab('design')}
-                  className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 ${
-                    rightTab === 'design' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600'
-                  }`}
-                >
-                  <Palette className="w-3 h-3" /> Design
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRightTab('advanced')}
-                  className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 ${
-                    rightTab === 'advanced' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600'
-                  }`}
-                >
-                  <Sliders className="w-3 h-3" /> Advanced
-                </button>
-              </div>
+            <>
+              <Box px={4} pt={3} pb={2} borderBottom="1px solid" borderColor="gray.100">
+                <Badge colorScheme="blue" mb={2} fontSize="10px">{selectedSection.label || selectedSection.type}</Badge>
+                <Grid templateColumns="repeat(3, 1fr)" gap={1} bg="gray.100" p={1} borderRadius="xl">
+                  <Button
+                    size="xs"
+                    leftIcon={<Settings2 size={12} />}
+                    variant={rightTab === 'content' ? 'solid' : 'ghost'}
+                    bg={rightTab === 'content' ? 'white' : 'transparent'}
+                    color={rightTab === 'content' ? 'blue.600' : 'gray.600'}
+                    onClick={() => setRightTab('content')}
+                  >
+                    Content
+                  </Button>
+                  <Button
+                    size="xs"
+                    leftIcon={<Palette size={12} />}
+                    variant={rightTab === 'design' ? 'solid' : 'ghost'}
+                    bg={rightTab === 'design' ? 'white' : 'transparent'}
+                    color={rightTab === 'design' ? 'blue.600' : 'gray.600'}
+                    onClick={() => setRightTab('design')}
+                  >
+                    Design
+                  </Button>
+                  <Button
+                    size="xs"
+                    leftIcon={<Sliders size={12} />}
+                    variant={rightTab === 'advanced' ? 'solid' : 'ghost'}
+                    bg={rightTab === 'advanced' ? 'white' : 'transparent'}
+                    color={rightTab === 'advanced' ? 'blue.600' : 'gray.600'}
+                    onClick={() => setRightTab('advanced')}
+                  >
+                    Advanced
+                  </Button>
+                </Grid>
+              </Box>
 
-              {rightTab === 'content' && (
-                <div className="space-y-3">
-                  {/* Common Heading & Subheading */}
-                  {'heading' in (selectedSection.content || {}) && (
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Heading *</label>
-                      <input
-                        type="text"
-                        value={selectedSection.content.heading || ''}
-                        onChange={(e) => updateSelectedContent('heading', e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
-                      />
-                    </div>
-                  )}
+              <Box p={4} maxH="650px" overflowY="auto">
+                {rightTab === 'content' && (
+                  <SectionContentEditor
+                    section={selectedSection}
+                    onChange={updateSelectedContent}
+                    onOpenMediaPicker={openMediaPicker}
+                  />
+                )}
 
-                  {'subheading' in (selectedSection.content || {}) && (
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Subheading</label>
-                      <textarea
-                        rows={2}
-                        value={selectedSection.content.subheading || ''}
-                        onChange={(e) => updateSelectedContent('subheading', e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                      />
-                    </div>
-                  )}
-
-                  {'body' in (selectedSection.content || {}) && (
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Body Text</label>
-                      <textarea
-                        rows={4}
-                        value={selectedSection.content.body || ''}
-                        onChange={(e) => updateSelectedContent('body', e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                      />
-                    </div>
-                  )}
-
-                  {/* Features / Bullet Points (Hero) */}
-                  {Array.isArray(selectedSection.content?.features) && (
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700">Features / Bullet Points</label>
-                      {selectedSection.content.features.map((feat, fi) => (
-                        <div key={fi} className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={feat}
-                            onChange={(e) => {
-                              const next = [...selectedSection.content.features];
-                              next[fi] = e.target.value;
-                              updateSelectedContent('features', next);
-                            }}
-                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => updateSelectedContent('features', selectedSection.content.features.filter((_, i) => i !== fi))}
-                            className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => updateSelectedContent('features', [...selectedSection.content.features, 'New Feature'])}
-                        className="w-full py-1.5 rounded-lg border border-dashed border-blue-300 text-blue-600 text-xs font-bold hover:bg-blue-50"
-                      >
-                        + Add Feature
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Hero Buttons */}
-                  {selectedSection.type === 'hero' && (
-                    <>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Primary Button</label>
-                          <input
-                            type="text"
-                            value={selectedSection.content.primaryBtnText || ''}
-                            onChange={(e) => updateSelectedContent('primaryBtnText', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Link URL</label>
-                          <input
-                            type="text"
-                            value={selectedSection.content.primaryBtnUrl || ''}
-                            onChange={(e) => updateSelectedContent('primaryBtnUrl', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                          />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Secondary Button</label>
-                          <input
-                            type="text"
-                            value={selectedSection.content.secondaryBtnText || ''}
-                            onChange={(e) => updateSelectedContent('secondaryBtnText', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Link URL</label>
-                          <input
-                            type="text"
-                            value={selectedSection.content.secondaryBtnUrl || ''}
-                            onChange={(e) => updateSelectedContent('secondaryBtnUrl', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Image Picker */}
-                  {'image' in (selectedSection.content || {}) && (
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700">Banner / Section Image</label>
-                      <div className="flex items-center gap-2">
-                        <img
-                          src={resolveImgUrl(selectedSection.content.image)}
-                          alt="Preview"
-                          className="w-16 h-12 rounded-lg object-cover border border-slate-200"
+                {rightTab === 'design' && (
+                  <VStack spacing={3} align="stretch">
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Background Color</FormLabel>
+                      <HStack>
+                        <Input
+                          type="color"
+                          w={12}
+                          h={8}
+                          p={0.5}
+                          value={selectedSection.design?.backgroundColor || '#ffffff'}
+                          onChange={(e) => updateSelectedDesign('backgroundColor', e.target.value)}
                         />
-                        <button
-                          type="button"
-                          onClick={openMediaPicker}
-                          className="flex-1 py-2 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700"
-                        >
-                          Change Image
-                        </button>
-                      </div>
-                      <input
-                        type="text"
-                        value={selectedSection.content.image || ''}
-                        onChange={(e) => updateSelectedContent('image', e.target.value)}
-                        placeholder="/chef-occasion.jpg or https://..."
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-mono"
-                      />
-                    </div>
-                  )}
-
-                  {/* Service Cards Array */}
-                  {selectedSection.type === 'services' && Array.isArray(selectedSection.content?.cards) && (
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold text-slate-700">Service Cards</label>
-                      {selectedSection.content.cards.map((card, ci) => (
-                        <div key={ci} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <span className="text-[10.5px] font-bold text-slate-600">Card #{ci + 1}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateSelectedContent('cards', selectedSection.content.cards.filter((_, i) => i !== ci))}
-                              className="text-rose-500 text-xs font-bold"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          <input
-                            type="text"
-                            value={card.title}
-                            onChange={(e) => {
-                              const next = [...selectedSection.content.cards];
-                              next[ci] = { ...next[ci], title: e.target.value };
-                              updateSelectedContent('cards', next);
-                            }}
-                            placeholder="Title"
-                            className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white font-bold"
-                          />
-                          <input
-                            type="text"
-                            value={card.description}
-                            onChange={(e) => {
-                              const next = [...selectedSection.content.cards];
-                              next[ci] = { ...next[ci], description: e.target.value };
-                              updateSelectedContent('cards', next);
-                            }}
-                            placeholder="Description"
-                            className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white"
-                          />
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => updateSelectedContent('cards', [...selectedSection.content.cards, { icon: '👨‍🍳', title: 'New Service', description: 'Service details', link: '/#services' }])}
-                        className="w-full py-1.5 rounded-lg border border-dashed border-blue-300 text-blue-600 text-xs font-bold"
-                      >
-                        + Add Service Card
-                      </button>
-                    </div>
-                  )}
-
-                  {/* FAQs / Testimonials / Why Choose Us Items */}
-                  {Array.isArray(selectedSection.content?.items) && (
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold text-slate-700">Items</label>
-                      {selectedSection.content.items.map((it, ii) => (
-                        <div key={ii} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <span className="text-[10.5px] font-bold text-slate-600">Item #{ii + 1}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateSelectedContent('items', selectedSection.content.items.filter((_, i) => i !== ii))}
-                              className="text-rose-500 text-xs font-bold"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          {'question' in it ? (
-                            <>
-                              <input
-                                type="text"
-                                value={it.question}
-                                onChange={(e) => {
-                                  const next = [...selectedSection.content.items];
-                                  next[ii] = { ...next[ii], question: e.target.value };
-                                  updateSelectedContent('items', next);
-                                }}
-                                placeholder="Question"
-                                className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white font-bold"
-                              />
-                              <textarea
-                                rows={2}
-                                value={it.answer}
-                                onChange={(e) => {
-                                  const next = [...selectedSection.content.items];
-                                  next[ii] = { ...next[ii], answer: e.target.value };
-                                  updateSelectedContent('items', next);
-                                }}
-                                placeholder="Answer"
-                                className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white"
-                              />
-                            </>
-                          ) : 'quote' in it ? (
-                            <>
-                              <input
-                                type="text"
-                                value={it.name}
-                                onChange={(e) => {
-                                  const next = [...selectedSection.content.items];
-                                  next[ii] = { ...next[ii], name: e.target.value };
-                                  updateSelectedContent('items', next);
-                                }}
-                                placeholder="Customer Name"
-                                className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white font-bold"
-                              />
-                              <textarea
-                                rows={2}
-                                value={it.quote}
-                                onChange={(e) => {
-                                  const next = [...selectedSection.content.items];
-                                  next[ii] = { ...next[ii], quote: e.target.value };
-                                  updateSelectedContent('items', next);
-                                }}
-                                placeholder="Review"
-                                className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white"
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <input
-                                type="text"
-                                value={it.title}
-                                onChange={(e) => {
-                                  const next = [...selectedSection.content.items];
-                                  next[ii] = { ...next[ii], title: e.target.value };
-                                  updateSelectedContent('items', next);
-                                }}
-                                placeholder="Title"
-                                className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white font-bold"
-                              />
-                              <input
-                                type="text"
-                                value={it.description}
-                                onChange={(e) => {
-                                  const next = [...selectedSection.content.items];
-                                  next[ii] = { ...next[ii], description: e.target.value };
-                                  updateSelectedContent('items', next);
-                                }}
-                                placeholder="Description"
-                                className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-white"
-                              />
-                            </>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* CTA / Form Button */}
-                  {'buttonText' in (selectedSection.content || {}) && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Button Text</label>
-                        <input
-                          type="text"
-                          value={selectedSection.content.buttonText || ''}
-                          onChange={(e) => updateSelectedContent('buttonText', e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                        <Input
+                          size="sm"
+                          value={selectedSection.design?.backgroundColor || '#ffffff'}
+                          onChange={(e) => updateSelectedDesign('backgroundColor', e.target.value)}
                         />
-                      </div>
-                      {'buttonUrl' in (selectedSection.content || {}) && (
-                        <div>
-                          <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Button URL</label>
-                          <input
-                            type="text"
-                            value={selectedSection.content.buttonUrl || ''}
-                            onChange={(e) => updateSelectedContent('buttonUrl', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                      </HStack>
+                    </FormControl>
 
-                  {/* Video URL */}
-                  {'videoUrl' in (selectedSection.content || {}) && (
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">YouTube / Video URL</label>
-                      <input
-                        type="text"
-                        value={selectedSection.content.videoUrl || ''}
-                        onChange={(e) => updateSelectedContent('videoUrl', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Text Color</FormLabel>
+                      <HStack>
+                        <Input
+                          type="color"
+                          w={12}
+                          h={8}
+                          p={0.5}
+                          value={selectedSection.design?.textColor || '#0f172a'}
+                          onChange={(e) => updateSelectedDesign('textColor', e.target.value)}
+                        />
+                        <Input
+                          size="sm"
+                          value={selectedSection.design?.textColor || '#0f172a'}
+                          onChange={(e) => updateSelectedDesign('textColor', e.target.value)}
+                        />
+                      </HStack>
+                    </FormControl>
 
-              {rightTab === 'design' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Background Color</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={selectedSection.design?.backgroundColor || '#ffffff'}
-                        onChange={(e) => updateSelectedDesign('backgroundColor', e.target.value)}
-                        className="w-9 h-9 rounded border border-slate-200 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={selectedSection.design?.backgroundColor || '#ffffff'}
-                        onChange={(e) => updateSelectedDesign('backgroundColor', e.target.value)}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Text Color</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={selectedSection.design?.textColor || '#0f172a'}
-                        onChange={(e) => updateSelectedDesign('textColor', e.target.value)}
-                        className="w-9 h-9 rounded border border-slate-200 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={selectedSection.design?.textColor || '#0f172a'}
-                        onChange={(e) => updateSelectedDesign('textColor', e.target.value)}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Padding Vertical</label>
-                    <select
-                      value={selectedSection.design?.paddingY || 'md'}
-                      onChange={(e) => updateSelectedDesign('paddingY', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
-                    >
-                      <option value="sm">Compact (Small)</option>
-                      <option value="md">Standard (Medium)</option>
-                      <option value="lg">Spacious (Large)</option>
-                    </select>
-                  </div>
-                </div>
-              )}
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Accent Color</FormLabel>
+                      <HStack>
+                        <Input
+                          type="color"
+                          w={12}
+                          h={8}
+                          p={0.5}
+                          value={selectedSection.design?.accentColor || '#dc2626'}
+                          onChange={(e) => updateSelectedDesign('accentColor', e.target.value)}
+                        />
+                        <Input
+                          size="sm"
+                          value={selectedSection.design?.accentColor || '#dc2626'}
+                          onChange={(e) => updateSelectedDesign('accentColor', e.target.value)}
+                        />
+                      </HStack>
+                    </FormControl>
 
-              {rightTab === 'advanced' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">HTML Anchor ID</label>
-                    <input
-                      type="text"
-                      value={selectedSection.advanced?.anchorId || ''}
-                      onChange={(e) => updateSelectedAdvanced('anchorId', e.target.value)}
-                      placeholder="e.g. hero-section"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Custom CSS Class</label>
-                    <input
-                      type="text"
-                      value={selectedSection.advanced?.customClass || ''}
-                      onChange={(e) => updateSelectedAdvanced('customClass', e.target.value)}
-                      placeholder="e.g. shadow-lg"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono"
-                    />
-                  </div>
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(selectedSection.advanced?.hideOnMobile)}
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Vertical Padding</FormLabel>
+                      <Select
+                        size="sm"
+                        value={selectedSection.design?.paddingY || 'md'}
+                        onChange={(e) => updateSelectedDesign('paddingY', e.target.value)}
+                      >
+                        <option value="sm">Compact (Small)</option>
+                        <option value="md">Standard (Medium)</option>
+                        <option value="lg">Spacious (Large)</option>
+                      </Select>
+                    </FormControl>
+
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Alignment</FormLabel>
+                      <Select
+                        size="sm"
+                        value={selectedSection.design?.alignment || 'left'}
+                        onChange={(e) => updateSelectedDesign('alignment', e.target.value)}
+                      >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                      </Select>
+                    </FormControl>
+                  </VStack>
+                )}
+
+                {rightTab === 'advanced' && (
+                  <VStack spacing={3} align="stretch">
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Anchor ID (optional)</FormLabel>
+                      <Input
+                        size="sm"
+                        placeholder="e.g. pricing-section"
+                        value={selectedSection.advanced?.anchorId || ''}
+                        onChange={(e) => updateSelectedAdvanced('anchorId', e.target.value)}
+                      />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Custom CSS Class</FormLabel>
+                      <Input
+                        size="sm"
+                        placeholder="e.g. shadow-lg rounded-2xl"
+                        value={selectedSection.advanced?.customClass || ''}
+                        onChange={(e) => updateSelectedAdvanced('customClass', e.target.value)}
+                      />
+                    </FormControl>
+                    <Checkbox
+                      size="sm"
+                      isChecked={Boolean(selectedSection.advanced?.hideOnMobile)}
                       onChange={(e) => updateSelectedAdvanced('hideOnMobile', e.target.checked)}
-                      className="accent-blue-600"
-                    />
-                    <span>Hide on Mobile</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(selectedSection.advanced?.hideOnDesktop)}
+                    >
+                      <Text fontSize="xs">Hide on Mobile</Text>
+                    </Checkbox>
+                    <Checkbox
+                      size="sm"
+                      isChecked={Boolean(selectedSection.advanced?.hideOnDesktop)}
                       onChange={(e) => updateSelectedAdvanced('hideOnDesktop', e.target.checked)}
-                      className="accent-blue-600"
-                    />
-                    <span>Hide on Desktop</span>
-                  </label>
-                </div>
-              )}
-            </div>
+                    >
+                      <Text fontSize="xs">Hide on Desktop</Text>
+                    </Checkbox>
+                  </VStack>
+                )}
+              </Box>
+            </>
           )}
-        </div>
-      </div>
+        </GridItem>
+      </Grid>
 
       {/* MEDIA PICKER MODAL */}
-      {mediaModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setMediaModalOpen(false)}>
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-extrabold text-slate-900">Select or Upload Image</h3>
-              <button type="button" onClick={() => setMediaModalOpen(false)} className="text-slate-500 font-bold">✕</button>
-            </div>
+      <Modal isOpen={mediaModalOpen} onClose={() => setMediaModalOpen(false)} size="xl">
+        <ModalOverlay />
+        <ModalContent borderRadius="2xl">
+          <ModalHeader fontSize="md" fontWeight="extrabold">Select or Upload Image</ModalHeader>
+          <ModalCloseButton />
+          <ModalBody pb={6}>
+            <Box mb={4} p={4} border="2px dashed" borderColor="blue.200" borderRadius="xl" bg="blue.50" textAlign="center">
+              <Button as="label" size="sm" colorScheme="blue" leftIcon={<Upload size={14} />} cursor="pointer">
+                Upload New Image
+                <input type="file" accept="image/*" hidden onChange={handleUploadMediaFile} />
+              </Button>
+            </Box>
+            {mediaItems.length === 0 ? (
+              <Text fontSize="xs" color="gray.500" textAlign="center" py={4}>No uploaded media found yet.</Text>
+            ) : (
+              <SimpleGrid columns={3} spacing={3}>
+                {mediaItems.map((m) => (
+                  <Box
+                    key={m._id}
+                    border="1px solid"
+                    borderColor="gray.200"
+                    borderRadius="xl"
+                    overflow="hidden"
+                    cursor="pointer"
+                    _hover={{ borderColor: 'blue.500' }}
+                    onClick={() => {
+                      updateSelectedContent('image', m.data?.url);
+                      setMediaModalOpen(false);
+                    }}
+                  >
+                    <Image src={resolveImgUrl(m.data?.url)} alt={m.name} h="90px" w="full" objectFit="cover" />
+                    <Text fontSize="10px" p={1.5} noOfLines={1} fontWeight="semibold">{m.name}</Text>
+                  </Box>
+                ))}
+              </SimpleGrid>
+            )}
+          </ModalBody>
+        </ModalContent>
+      </Modal>
+    </Box>
+  );
+}
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Upload New Image</label>
-              <input type="file" accept="image/*" onChange={handleUploadMediaFile} className="text-xs" />
-            </div>
+/* ============================================================================
+   LIVE CANVAS PREVIEW RENDERER FOR ALL 12 SECTION TYPES
+   ============================================================================ */
+function SectionCanvasPreview({ section }) {
+  const c = section.content || {};
+  const d = section.design || {};
+  const py = d.paddingY === 'sm' ? 5 : d.paddingY === 'lg' ? 12 : 8;
+  const bg = d.backgroundColor || '#ffffff';
+  const color = d.textColor || '#0f172a';
+  const accent = d.accentColor || '#dc2626';
 
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-              {['/chef-occasion.jpg', '/chef-occasion-female.jpg', '/india-map.png'].map((builtIn) => (
-                <button
-                  key={builtIn}
-                  type="button"
-                  onClick={() => {
-                    updateSelectedContent('image', builtIn);
-                    setMediaModalOpen(false);
+  if (section.type === 'hero') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py}>
+        <Grid templateColumns={{ base: '1fr', md: '1.2fr 0.8fr' }} gap={6} alignItems="center">
+          <Box>
+            <Heading size="lg" fontWeight="extrabold" lineHeight="short" mb={2}>{c.heading}</Heading>
+            <Text fontSize="xs" opacity={0.85} mb={3}>{c.subheading}</Text>
+            {(c.features || []).length > 0 && (
+              <Wrap spacing={2} mb={4}>
+                {c.features.map((f, i) => (
+                  <WrapItem key={i}>
+                    <Badge bg="white" color="gray.800" border="1px solid" borderColor="gray.200" borderRadius="full" px={2.5} py={0.5} fontSize="10px">
+                      ✓ {f}
+                    </Badge>
+                  </WrapItem>
+                ))}
+              </Wrap>
+            )}
+            <HStack spacing={2} flexWrap="wrap">
+              {c.primaryBtnText && (
+                <Button size="sm" bg={accent} color="white" _hover={{ opacity: 0.9 }} borderRadius="lg">
+                  {c.primaryBtnText}
+                </Button>
+              )}
+              {c.secondaryBtnText && (
+                <Button size="sm" variant="outline" bg="white" color="gray.800" borderRadius="lg">
+                  {c.secondaryBtnText}
+                </Button>
+              )}
+            </HStack>
+          </Box>
+          <Box>
+            <Image
+              src={resolveImgUrl(c.image)}
+              alt="Hero"
+              borderRadius="xl"
+              w="full"
+              h="200px"
+              objectFit="cover"
+              fallbackSrc="https://via.placeholder.com/400x240?text=Hero+Banner"
+            />
+          </Box>
+        </Grid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'services') {
+    const cols = Number(c.columns) || 4;
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        {c.badge && <Badge colorScheme="purple" borderRadius="full" px={3} py={0.5} mb={2} fontSize="10px">{c.badge}</Badge>}
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={5}>{c.subheading}</Text>
+        <SimpleGrid columns={{ base: 1, sm: 2, md: cols }} spacing={3} textAlign="left">
+          {(c.cards || []).map((card, i) => (
+            <Box key={i} bg="white" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
+              <Text fontSize="xl" mb={1}>{card.icon || '🍳'}</Text>
+              <Text fontSize="xs" fontWeight="bold" color="gray.900">{card.title}</Text>
+              <Text fontSize="11px" color="gray.500" mt={1}>{card.description}</Text>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'text') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py}>
+        <Heading size="md" fontWeight="extrabold" mb={2}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.85} whiteSpace="pre-line">{c.body}</Text>
+      </Box>
+    );
+  }
+
+  if (section.type === 'why_choose_us') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} textAlign="left">
+          {(c.items || []).map((item, i) => (
+            <Box key={i} bg="white" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Text fontSize="lg" mb={1}>{item.icon || '⭐'}</Text>
+              <Text fontSize="xs" fontWeight="bold" color="gray.900">{item.title}</Text>
+              <Text fontSize="11px" color="gray.500" mt={1}>{item.description}</Text>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'how_it_works') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
+          {(c.steps || []).map((st, i) => (
+            <Box key={i} bg="gray.50" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Badge colorScheme="blue" mb={1.5}>{st.step || `0${i + 1}`}</Badge>
+              <Text fontSize="xs" fontWeight="bold" color="gray.900">{st.title}</Text>
+              <Text fontSize="11px" color="gray.500" mt={1}>{st.description}</Text>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'pricing') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} textAlign="left">
+          {(c.plans || []).map((plan, i) => (
+            <Box key={i} bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Text fontSize="xs" fontWeight="extrabold" color="gray.900">{plan.name}</Text>
+              <Text fontSize="sm" fontWeight="extrabold" color={accent} my={1}>{plan.price}</Text>
+              <VStack align="start" spacing={1} mt={2}>
+                {(plan.features || []).map((f, idx) => (
+                  <Text key={idx} fontSize="11px" color="gray.600">✓ {f}</Text>
+                ))}
+              </VStack>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'testimonials') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} textAlign="left">
+          {(c.items || []).map((t, i) => (
+            <Box key={i} bg="gray.50" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Text fontSize="xs" color="gray.700" fontStyle="italic">"{t.quote}"</Text>
+              <Text fontSize="11px" fontWeight="bold" color="gray.900" mt={2}>{t.name} — {t.role}</Text>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'faqs') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py}>
+        <Heading size="md" fontWeight="extrabold" mb={1} textAlign="center">{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={4} textAlign="center">{c.subheading}</Text>
+        <VStack spacing={2} align="stretch">
+          {(c.items || []).map((f, i) => (
+            <Box key={i} bg="white" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Text fontSize="xs" fontWeight="bold" color="gray.900">{f.question}</Text>
+              <Text fontSize="11px" color="gray.600" mt={1}>{f.answer}</Text>
+            </Box>
+          ))}
+        </VStack>
+      </Box>
+    );
+  }
+
+  if (section.type === 'cta') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.85} mb={4}>{c.subheading}</Text>
+        <Button size="sm" bg={accent} color="white" borderRadius="lg">{c.buttonText || 'Get Started'}</Button>
+      </Box>
+    );
+  }
+
+  if (section.type === 'gallery') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={4}>{c.heading}</Heading>
+        <SimpleGrid columns={{ base: 2, md: 3 }} spacing={3}>
+          {(c.images || []).map((img, i) => (
+            <Image key={i} src={resolveImgUrl(img)} alt={`Gallery ${i + 1}`} h="110px" w="full" objectFit="cover" borderRadius="xl" />
+          ))}
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  if (section.type === 'video') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={2}>{c.heading}</Heading>
+        <Box bg="gray.900" color="white" p={8} borderRadius="xl" fontSize="xs">
+          Video Embed: {c.videoUrl}
+        </Box>
+        {c.caption && <Text fontSize="11px" opacity={0.75} mt={2}>{c.caption}</Text>}
+      </Box>
+    );
+  }
+
+  if (section.type === 'enquiry_form') {
+    return (
+      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
+        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
+        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={2} maxW="600px" mx="auto">
+          <Input size="sm" placeholder="Your Name" isReadOnly bg="gray.50" />
+          <Input size="sm" placeholder="Phone Number" isReadOnly bg="gray.50" />
+          <Button size="sm" bg={accent} color="white">{c.buttonText || 'Submit'}</Button>
+        </SimpleGrid>
+      </Box>
+    );
+  }
+
+  return <Box p={6}><Text fontSize="xs">Section: {section.type}</Text></Box>;
+}
+
+/* ============================================================================
+   RIGHT PANEL CONTENT EDITOR
+   ============================================================================ */
+function SectionContentEditor({ section, onChange, onOpenMediaPicker }) {
+  const c = section.content || {};
+
+  if (section.type === 'hero') {
+    const features = c.features || [];
+    return (
+      <VStack spacing={3} align="stretch">
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Heading *</FormLabel>
+          <Textarea size="sm" rows={2} value={c.heading || ''} onChange={(e) => onChange('heading', e.target.value)} />
+        </FormControl>
+
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Subheading</FormLabel>
+          <Textarea size="sm" rows={3} value={c.subheading || ''} onChange={(e) => onChange('subheading', e.target.value)} />
+        </FormControl>
+
+        <Box>
+          <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Features / Bullet Points</FormLabel>
+          <VStack spacing={2} align="stretch">
+            {features.map((feat, i) => (
+              <HStack key={i}>
+                <Input
+                  size="xs"
+                  value={feat}
+                  onChange={(e) => {
+                    const next = [...features];
+                    next[i] = e.target.value;
+                    onChange('features', next);
                   }}
-                  className="border rounded-xl overflow-hidden hover:ring-2 hover:ring-blue-600"
-                >
-                  <img src={builtIn} alt={builtIn} className="w-full h-24 object-cover" />
-                </button>
-              ))}
-              {mediaItems.map((m) => (
-                <button
-                  key={m._id}
-                  type="button"
-                  onClick={() => {
-                    updateSelectedContent('image', m.data?.url);
-                    setMediaModalOpen(false);
+                />
+                <IconButton
+                  aria-label="Remove feature"
+                  icon={<Trash2 size={12} />}
+                  size="xs"
+                  colorScheme="red"
+                  variant="ghost"
+                  onClick={() => onChange('features', features.filter((_, idx) => idx !== i))}
+                />
+              </HStack>
+            ))}
+            <Button
+              size="xs"
+              variant="outline"
+              leftIcon={<Plus size={12} />}
+              onClick={() => onChange('features', [...features, 'New Feature'])}
+            >
+              Add Feature
+            </Button>
+          </VStack>
+        </Box>
+
+        <SimpleGrid columns={2} spacing={2}>
+          <FormControl>
+            <FormLabel fontSize="11px" fontWeight="bold" color="gray.600">Primary Button</FormLabel>
+            <Input size="xs" value={c.primaryBtnText || ''} onChange={(e) => onChange('primaryBtnText', e.target.value)} />
+          </FormControl>
+          <FormControl>
+            <FormLabel fontSize="11px" fontWeight="bold" color="gray.600">Link URL</FormLabel>
+            <Input size="xs" value={c.primaryBtnUrl || ''} onChange={(e) => onChange('primaryBtnUrl', e.target.value)} />
+          </FormControl>
+        </SimpleGrid>
+
+        <SimpleGrid columns={2} spacing={2}>
+          <FormControl>
+            <FormLabel fontSize="11px" fontWeight="bold" color="gray.600">Secondary Button</FormLabel>
+            <Input size="xs" value={c.secondaryBtnText || ''} onChange={(e) => onChange('secondaryBtnText', e.target.value)} />
+          </FormControl>
+          <FormControl>
+            <FormLabel fontSize="11px" fontWeight="bold" color="gray.600">Link URL</FormLabel>
+            <Input size="xs" value={c.secondaryBtnUrl || ''} onChange={(e) => onChange('secondaryBtnUrl', e.target.value)} />
+          </FormControl>
+        </SimpleGrid>
+
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Banner Image</FormLabel>
+          <HStack spacing={2}>
+            <Image src={resolveImgUrl(c.image)} alt="Banner" w={12} h={10} borderRadius="md" objectFit="cover" />
+            <Button size="xs" leftIcon={<ImageIcon size={12} />} onClick={onOpenMediaPicker} flex={1}>
+              Change Image
+            </Button>
+            {c.image && (
+              <IconButton
+                aria-label="Clear image"
+                icon={<Trash2 size={12} />}
+                size="xs"
+                colorScheme="red"
+                variant="ghost"
+                onClick={() => onChange('image', '')}
+              />
+            )}
+          </HStack>
+        </FormControl>
+      </VStack>
+    );
+  }
+
+  if (section.type === 'services') {
+    const cards = c.cards || [];
+    return (
+      <VStack spacing={3} align="stretch">
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Badge</FormLabel>
+          <Input size="sm" value={c.badge || ''} onChange={(e) => onChange('badge', e.target.value)} />
+        </FormControl>
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Heading</FormLabel>
+          <Input size="sm" value={c.heading || ''} onChange={(e) => onChange('heading', e.target.value)} />
+        </FormControl>
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Subheading</FormLabel>
+          <Textarea size="sm" rows={2} value={c.subheading || ''} onChange={(e) => onChange('subheading', e.target.value)} />
+        </FormControl>
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Columns</FormLabel>
+          <Select size="sm" value={c.columns || 4} onChange={(e) => onChange('columns', Number(e.target.value))}>
+            <option value={2}>2 Columns</option>
+            <option value={3}>3 Columns</option>
+            <option value={4}>4 Columns</option>
+          </Select>
+        </FormControl>
+        <Box>
+          <FormLabel fontSize="xs" fontWeight="bold">Service Cards</FormLabel>
+          <VStack spacing={2} align="stretch">
+            {cards.map((card, i) => (
+              <Box key={i} p={2.5} bg="gray.50" borderRadius="lg" border="1px solid" borderColor="gray.200">
+                <HStack mb={1.5}>
+                  <Input
+                    size="xs"
+                    w="50px"
+                    value={card.icon || ''}
+                    onChange={(e) => {
+                      const next = [...cards];
+                      next[i] = { ...card, icon: e.target.value };
+                      onChange('cards', next);
+                    }}
+                  />
+                  <Input
+                    size="xs"
+                    fontWeight="bold"
+                    value={card.title || ''}
+                    onChange={(e) => {
+                      const next = [...cards];
+                      next[i] = { ...card, title: e.target.value };
+                      onChange('cards', next);
+                    }}
+                  />
+                  <IconButton
+                    aria-label="Delete card"
+                    icon={<Trash2 size={12} />}
+                    size="xs"
+                    colorScheme="red"
+                    variant="ghost"
+                    onClick={() => onChange('cards', cards.filter((_, idx) => idx !== i))}
+                  />
+                </HStack>
+                <Input
+                  size="xs"
+                  mb={1}
+                  placeholder="Description"
+                  value={card.description || ''}
+                  onChange={(e) => {
+                    const next = [...cards];
+                    next[i] = { ...card, description: e.target.value };
+                    onChange('cards', next);
                   }}
-                  className="border rounded-xl overflow-hidden hover:ring-2 hover:ring-blue-600"
-                >
-                  <img src={resolveImgUrl(m.data?.url)} alt={m.name} className="w-full h-24 object-cover" />
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+                />
+                <Input
+                  size="xs"
+                  placeholder="Link URL"
+                  value={card.link || ''}
+                  onChange={(e) => {
+                    const next = [...cards];
+                    next[i] = { ...card, link: e.target.value };
+                    onChange('cards', next);
+                  }}
+                />
+              </Box>
+            ))}
+            <Button
+              size="xs"
+              variant="outline"
+              leftIcon={<Plus size={12} />}
+              onClick={() => onChange('cards', [...cards, { icon: '👨‍🍳', title: 'New Service', description: 'Service description', link: '/' }])}
+            >
+              Add Service Card
+            </Button>
+          </VStack>
+        </Box>
+      </VStack>
+    );
+  }
+
+  if (section.type === 'text') {
+    return (
+      <VStack spacing={3} align="stretch">
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Heading</FormLabel>
+          <Input size="sm" value={c.heading || ''} onChange={(e) => onChange('heading', e.target.value)} />
+        </FormControl>
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Body Content</FormLabel>
+          <Textarea size="sm" rows={6} value={c.body || ''} onChange={(e) => onChange('body', e.target.value)} />
+        </FormControl>
+      </VStack>
+    );
+  }
+
+  if (section.type === 'cta' || section.type === 'enquiry_form') {
+    return (
+      <VStack spacing={3} align="stretch">
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Heading</FormLabel>
+          <Input size="sm" value={c.heading || ''} onChange={(e) => onChange('heading', e.target.value)} />
+        </FormControl>
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Subheading</FormLabel>
+          <Textarea size="sm" rows={2} value={c.subheading || ''} onChange={(e) => onChange('subheading', e.target.value)} />
+        </FormControl>
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Button Text</FormLabel>
+          <Input size="sm" value={c.buttonText || ''} onChange={(e) => onChange('buttonText', e.target.value)} />
+        </FormControl>
+        {section.type === 'cta' && (
+          <FormControl>
+            <FormLabel fontSize="xs" fontWeight="bold">Button URL</FormLabel>
+            <Input size="sm" value={c.buttonUrl || ''} onChange={(e) => onChange('buttonUrl', e.target.value)} />
+          </FormControl>
+        )}
+      </VStack>
+    );
+  }
+
+  // Generic Fallback JSON/Fields Editor for remaining section types (faqs, pricing, testimonials, why_choose_us, how_it_works, gallery, video)
+  return (
+    <VStack spacing={3} align="stretch">
+      {c.heading !== undefined && (
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Heading</FormLabel>
+          <Input size="sm" value={c.heading || ''} onChange={(e) => onChange('heading', e.target.value)} />
+        </FormControl>
       )}
-    </div>
+      {c.subheading !== undefined && (
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Subheading</FormLabel>
+          <Textarea size="sm" rows={2} value={c.subheading || ''} onChange={(e) => onChange('subheading', e.target.value)} />
+        </FormControl>
+      )}
+      {c.videoUrl !== undefined && (
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Video Embed URL</FormLabel>
+          <Input size="sm" value={c.videoUrl || ''} onChange={(e) => onChange('videoUrl', e.target.value)} />
+        </FormControl>
+      )}
+      {c.caption !== undefined && (
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Caption</FormLabel>
+          <Input size="sm" value={c.caption || ''} onChange={(e) => onChange('caption', e.target.value)} />
+        </FormControl>
+      )}
+      {(c.items || c.steps || c.plans) && (
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Items (JSON)</FormLabel>
+          <Textarea
+            size="xs"
+            rows={8}
+            fontFamily="mono"
+            value={JSON.stringify(c.items || c.steps || c.plans, null, 2)}
+            onChange={(e) => {
+              try {
+                const parsed = JSON.parse(e.target.value);
+                if (c.items !== undefined) onChange('items', parsed);
+                else if (c.steps !== undefined) onChange('steps', parsed);
+                else if (c.plans !== undefined) onChange('plans', parsed);
+              } catch {}
+            }}
+          />
+        </FormControl>
+      )}
+      {c.images && (
+        <FormControl>
+          <FormLabel fontSize="xs" fontWeight="bold">Image URLs (one per line)</FormLabel>
+          <Textarea
+            size="xs"
+            rows={4}
+            value={(c.images || []).join('\n')}
+            onChange={(e) => onChange('images', e.target.value.split('\n').filter(Boolean))}
+          />
+        </FormControl>
+      )}
+    </VStack>
   );
 }
