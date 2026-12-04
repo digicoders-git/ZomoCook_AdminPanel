@@ -15,7 +15,7 @@ import {
   Image as ImageIcon, Type, LayoutGrid, Star, ListOrdered, Tag,
   MessageSquareQuote, HelpCircle, MousePointerClick, Images, Video,
   FileSpreadsheet, ChevronDown, ChevronUp, Settings2, Palette, Sliders,
-  Globe, X, Upload
+  X, Upload
 } from 'lucide-react';
 import API_BASE_URL, { UPLOAD_BASE_URL } from '../apiConfig';
 
@@ -196,13 +196,33 @@ const SECTION_CATALOG = [
   }
 ];
 
+const FALLBACK_CHEF_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fee2e2"/>
+          <stop offset="100%" stop-color="#fef2f2"/>
+        </linearGradient>
+      </defs>
+      <rect width="400" height="260" rx="16" fill="url(#bg)"/>
+      <circle cx="200" cy="110" r="46" fill="#fecaca"/>
+      <path d="M165 78c0-20 16-34 35-34s35 14 35 34H165z" fill="#ffffff"/>
+      <circle cx="200" cy="106" r="26" fill="#fde68a"/>
+      <path d="M135 225c0-38 29-65 65-65s65 27 65 65H135z" fill="#1e293b"/>
+      <rect x="175" y="182" width="50" height="14" rx="4" fill="#dc2626"/>
+      <text x="200" y="246" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="bold" fill="#991b1b">Verified ZomoCook Chef</text>
+    </svg>`
+  );
+
 const getAuthHeaders = () => {
   const token = localStorage.getItem('adminToken');
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 const resolveImgUrl = (url) => {
-  if (!url) return 'https://zomocook.in/chef-occasion.jpg';
+  if (!url) return FALLBACK_CHEF_SVG;
   if (url.startsWith('http') || url.startsWith('data:')) return url;
   if (url.startsWith('/uploads')) return `${UPLOAD_BASE_URL}${url}`;
   if (url.startsWith('/')) return `https://zomocook.in${url}`;
@@ -234,9 +254,9 @@ export default function WebPageBuilder() {
   const [dragIndex, setDragIndex] = useState(null);
 
   // Builder Panels State
-  const [leftTab, setLeftTab] = useState('sections'); // 'sections' | 'templates'
-  const [rightTab, setRightTab] = useState('content'); // 'content' | 'design' | 'advanced'
-  const [previewDevice, setPreviewDevice] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
+  const [leftTab, setLeftTab] = useState('sections');
+  const [rightTab, setRightTab] = useState('content');
+  const [previewDevice, setPreviewDevice] = useState('desktop');
   const [seoOpen, setSeoOpen] = useState(true);
 
   // SEO State
@@ -332,7 +352,9 @@ export default function WebPageBuilder() {
           params: isEditMode ? { excludeId: id } : {},
           headers: getAuthHeaders()
         });
-        if (res.data?.success) setSlugAvailable(res.data.available);
+        if (res.data?.success && typeof res.data.available === 'boolean') {
+          setSlugAvailable(res.data.available);
+        }
       } catch {
         setSlugAvailable(true);
       }
@@ -532,10 +554,10 @@ export default function WebPageBuilder() {
     );
   }
 
-  const canvasMaxW = previewDevice === 'mobile' ? '390px' : previewDevice === 'tablet' ? '768px' : '100%';
+  const canvasMaxW = previewDevice === 'mobile' ? '375px' : previewDevice === 'tablet' ? '720px' : '100%';
 
   return (
-    <Box minH="100vh" bg="#F1F5F9" m={{ base: -3, md: -5 }} display="flex" flexDirection="column">
+    <Box minH="100vh" bg="#F1F5F9" m={{ base: -2, md: -4 }} display="flex" flexDirection="column">
       {/* TOP BAR */}
       <Flex
         bg="white"
@@ -620,6 +642,7 @@ export default function WebPageBuilder() {
           </FormLabel>
           <Input
             size="sm"
+            bg="gray.50"
             borderRadius="lg"
             fontWeight="semibold"
             value={title}
@@ -634,9 +657,12 @@ export default function WebPageBuilder() {
           </FormLabel>
           <InputGroup size="sm">
             <Input
+              bg="gray.50"
               borderRadius="lg"
               fontWeight="semibold"
               fontFamily="mono"
+              fontSize="xs"
+              pr={8}
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="/hire-cook-in-lucknow"
@@ -651,7 +677,7 @@ export default function WebPageBuilder() {
           <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
             Page Type
           </FormLabel>
-          <Select size="sm" borderRadius="lg" fontWeight="semibold" value={pageType} onChange={(e) => setPageType(e.target.value)}>
+          <Select size="sm" bg="gray.50" borderRadius="lg" fontWeight="semibold" value={pageType} onChange={(e) => setPageType(e.target.value)}>
             <option value="Service Page">Service Page</option>
             <option value="City Page">City Page</option>
             <option value="Blog Post">Blog Post</option>
@@ -665,7 +691,7 @@ export default function WebPageBuilder() {
           <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
             Template
           </FormLabel>
-          <Select size="sm" borderRadius="lg" fontWeight="semibold" value={template} onChange={(e) => setTemplate(e.target.value)}>
+          <Select size="sm" bg="gray.50" borderRadius="lg" fontWeight="semibold" value={template} onChange={(e) => setTemplate(e.target.value)}>
             <option value="Service Page Template">Service Page Template</option>
             <option value="City Landing Template">City Landing Template</option>
             <option value="Blog Article Template">Blog Article Template</option>
@@ -677,7 +703,7 @@ export default function WebPageBuilder() {
           <FormLabel fontSize="11px" fontWeight="bold" color="gray.600" mb={1}>
             Page Status
           </FormLabel>
-          <Select size="sm" borderRadius="lg" fontWeight="bold" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select size="sm" bg="gray.50" borderRadius="lg" fontWeight="bold" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="Draft">Draft</option>
             <option value="Published">Published</option>
             <option value="Archived">Archived</option>
@@ -687,20 +713,20 @@ export default function WebPageBuilder() {
 
       {/* 3-COLUMN BUILDER WORKSPACE */}
       <Grid
-        templateColumns={{ base: '1fr', xl: '265px 1fr 330px' }}
+        templateColumns={{ base: '1fr', lg: '220px 1fr 290px', '2xl': '250px 1fr 320px' }}
         flex={1}
-        gap={4}
-        p={4}
+        gap={3}
+        p={3}
         alignItems="start"
       >
         {/* LEFT PANEL: ADD SECTION / TEMPLATES */}
-        <GridItem bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
-          <Box px={4} pt={4} pb={2}>
-            <Heading size="xs" fontWeight="extrabold" color="gray.900" mb={3}>Add Section</Heading>
-            <Grid templateColumns="1fr 1fr" bg="gray.100" p={1} borderRadius="xl" gap={1}>
+        <GridItem bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
+          <Box px={3} pt={3} pb={2}>
+            <Heading size="xs" fontWeight="extrabold" color="gray.900" mb={2.5}>Add Section</Heading>
+            <Grid templateColumns="1fr 1fr" bg="gray.100" p={1} borderRadius="lg" gap={1}>
               <Button
                 size="xs"
-                borderRadius="lg"
+                borderRadius="md"
                 variant={leftTab === 'sections' ? 'solid' : 'ghost'}
                 bg={leftTab === 'sections' ? 'white' : 'transparent'}
                 boxShadow={leftTab === 'sections' ? 'xs' : 'none'}
@@ -711,7 +737,7 @@ export default function WebPageBuilder() {
               </Button>
               <Button
                 size="xs"
-                borderRadius="lg"
+                borderRadius="md"
                 variant={leftTab === 'templates' ? 'solid' : 'ghost'}
                 bg={leftTab === 'templates' ? 'white' : 'transparent'}
                 boxShadow={leftTab === 'templates' ? 'xs' : 'none'}
@@ -723,7 +749,7 @@ export default function WebPageBuilder() {
             </Grid>
           </Box>
 
-          <VStack spacing={2} p={3} maxH="680px" overflowY="auto" align="stretch">
+          <VStack spacing={1.5} p={2.5} maxH="660px" overflowY="auto" align="stretch">
             {leftTab === 'sections' ? (
               SECTION_CATALOG.map((item) => {
                 const IconComp = item.icon;
@@ -734,24 +760,24 @@ export default function WebPageBuilder() {
                     type="button"
                     onClick={() => addSectionFromCatalog(item)}
                     align="center"
-                    gap={3}
-                    p={2.5}
-                    borderRadius="xl"
+                    gap={2.5}
+                    p={2}
+                    borderRadius="lg"
                     border="1px solid"
                     borderColor="gray.200"
                     bg="white"
                     textAlign="left"
                     transition="all 0.15s"
-                    _hover={{ borderColor: 'blue.400', bg: 'blue.50', transform: 'translateY(-1px)' }}
+                    _hover={{ borderColor: 'blue.400', bg: 'blue.50' }}
                   >
-                    <Flex w={8} h={8} borderRadius="lg" bg="blue.50" color="blue.600" align="center" justify="center" flexShrink={0}>
-                      <IconComp size={16} />
+                    <Flex w={7} h={7} borderRadius="md" bg="blue.50" color="blue.600" align="center" justify="center" flexShrink={0}>
+                      <IconComp size={14} />
                     </Flex>
                     <Box flex={1} minW={0}>
-                      <Text fontSize="xs" fontWeight="bold" color="gray.900" noOfLines={1}>{item.label}</Text>
+                      <Text fontSize="11px" fontWeight="bold" color="gray.900" noOfLines={1}>{item.label}</Text>
                       <Text fontSize="10px" color="gray.500" noOfLines={1}>{item.desc}</Text>
                     </Box>
-                    <Plus size={14} color="#94a3b8" />
+                    <Plus size={12} color="#94a3b8" />
                   </Flex>
                 );
               })
@@ -760,9 +786,9 @@ export default function WebPageBuilder() {
                 <Text fontSize="xs" color="gray.500" textAlign="center" py={6}>No saved templates found.</Text>
               ) : (
                 templatesList.map((tpl) => (
-                  <Box key={tpl._id} p={3} borderRadius="xl" border="1px solid" borderColor="gray.200" bg="gray.50">
+                  <Box key={tpl._id} p={2.5} borderRadius="lg" border="1px solid" borderColor="gray.200" bg="gray.50">
                     <Text fontSize="xs" fontWeight="bold" color="gray.900">{tpl.name}</Text>
-                    <Text fontSize="11px" color="gray.500" mt={0.5} mb={2}>{tpl.data?.description || `${tpl.data?.sections?.length || 0} sections`}</Text>
+                    <Text fontSize="10px" color="gray.500" mt={0.5} mb={2}>{tpl.data?.description || `${tpl.data?.sections?.length || 0} sections`}</Text>
                     <Button size="xs" colorScheme="blue" w="full" onClick={() => applyTemplate(tpl)}>
                       Apply Template
                     </Button>
@@ -778,31 +804,31 @@ export default function WebPageBuilder() {
           {/* BUILDER TOOLBAR */}
           <Flex
             bg="white"
-            borderRadius="2xl"
+            borderRadius="xl"
             border="1px solid"
             borderColor="gray.200"
-            px={4}
-            py={2.5}
+            px={3.5}
+            py={2}
             mb={3}
             align="center"
             justify="space-between"
             flexWrap="wrap"
-            gap={3}
+            gap={2}
             boxShadow="xs"
           >
             <HStack spacing={2}>
-              <LayoutGrid size={15} color="#2563eb" />
+              <LayoutGrid size={14} color="#2563eb" />
               <Text fontSize="xs" fontWeight="extrabold" color="gray.900">Page Builder</Text>
-              <Text fontSize="11px" color="gray.500" display={{ base: 'none', sm: 'inline' }}>
-                (Drag & Drop to Reorder Sections)
+              <Text fontSize="10px" color="gray.500" display={{ base: 'none', '2xl': 'inline' }}>
+                (Drag &amp; Drop to Reorder)
               </Text>
             </HStack>
 
-            <HStack spacing={3}>
-              <HStack bg="gray.100" p={1} borderRadius="lg" spacing={1}>
+            <HStack spacing={2.5}>
+              <HStack bg="gray.100" p={0.5} borderRadius="lg" spacing={0.5}>
                 <IconButton
                   aria-label="Desktop View"
-                  icon={<Monitor size={14} />}
+                  icon={<Monitor size={13} />}
                   size="xs"
                   colorScheme={previewDevice === 'desktop' ? 'blue' : 'gray'}
                   variant={previewDevice === 'desktop' ? 'solid' : 'ghost'}
@@ -810,7 +836,7 @@ export default function WebPageBuilder() {
                 />
                 <IconButton
                   aria-label="Tablet View"
-                  icon={<Tablet size={14} />}
+                  icon={<Tablet size={13} />}
                   size="xs"
                   colorScheme={previewDevice === 'tablet' ? 'blue' : 'gray'}
                   variant={previewDevice === 'tablet' ? 'solid' : 'ghost'}
@@ -818,7 +844,7 @@ export default function WebPageBuilder() {
                 />
                 <IconButton
                   aria-label="Mobile View"
-                  icon={<Smartphone size={14} />}
+                  icon={<Smartphone size={13} />}
                   size="xs"
                   colorScheme={previewDevice === 'mobile' ? 'blue' : 'gray'}
                   variant={previewDevice === 'mobile' ? 'solid' : 'ghost'}
@@ -826,8 +852,8 @@ export default function WebPageBuilder() {
                 />
               </HStack>
 
-              <HStack spacing={2}>
-                <Text fontSize="xs" fontWeight="semibold" color="gray.600">Full Width</Text>
+              <HStack spacing={1.5}>
+                <Text fontSize="11px" fontWeight="semibold" color="gray.600" whiteSpace="nowrap">Full Width</Text>
                 <Switch size="sm" colorScheme="blue" isChecked={isFullWidth} onChange={(e) => setIsFullWidth(e.target.checked)} />
               </HStack>
             </HStack>
@@ -839,31 +865,54 @@ export default function WebPageBuilder() {
             maxW={canvasMaxW}
             w="full"
             bg="white"
-            borderRadius="2xl"
+            borderRadius="xl"
             border="1px solid"
             borderColor="gray.200"
             overflow="hidden"
             boxShadow="sm"
             transition="max-width 0.2s"
           >
-            {/* Simulated Website Header */}
-            <Flex px={5} py={3} borderBottom="1px solid" borderColor="gray.100" align="center" justify="space-between" bg="white">
-              <HStack spacing={2}>
-                <Box w={6} h={6} borderRadius="md" bg="red.600" color="white" display="flex" alignItems="center" justifyContent="center" fontSize="xs" fontWeight="extrabold">
+            {/* Simulated Website Header (never overlaps or clips) */}
+            <Flex
+              px={4}
+              py={2.5}
+              borderBottom="1px solid"
+              borderColor="gray.100"
+              align="center"
+              justify="space-between"
+              gap={2}
+              bg="white"
+            >
+              <HStack spacing={1.5} flexShrink={0}>
+                <Flex w={5} h={5} borderRadius="md" bg="red.600" color="white" align="center" justify="center" fontSize="10px" fontWeight="extrabold">
                   Z
-                </Box>
-                <Text fontSize="xs" fontWeight="extrabold" color="gray.900">Zomocook</Text>
+                </Flex>
+                <Text fontSize="xs" fontWeight="extrabold" color="gray.900" whiteSpace="nowrap">Zomocook</Text>
               </HStack>
-              <HStack spacing={4} fontSize="11px" color="gray.500" fontWeight="semibold" display={{ base: 'none', md: 'flex' }}>
-                <Text>Home</Text>
-                <Text>Services</Text>
-                <Text>For Business</Text>
-                <Text>About Us</Text>
-                <Text>Contact</Text>
-              </HStack>
-              <Badge colorScheme="red" variant="solid" fontSize="10px" px={2.5} py={1} borderRadius="md">
+
+              {previewDevice !== 'mobile' && (
+                <HStack spacing={3} fontSize="10px" color="gray.600" fontWeight="semibold" overflow="hidden">
+                  <Text whiteSpace="nowrap">Home</Text>
+                  <Text whiteSpace="nowrap">Services</Text>
+                  <Text whiteSpace="nowrap">For Business</Text>
+                  <Text whiteSpace="nowrap">About</Text>
+                  <Text whiteSpace="nowrap">Contact</Text>
+                </HStack>
+              )}
+
+              <Box
+                bg="red.600"
+                color="white"
+                fontSize="10px"
+                fontWeight="bold"
+                px={2.5}
+                py={1}
+                borderRadius="md"
+                whiteSpace="nowrap"
+                flexShrink={0}
+              >
                 Hire Staff Now
-              </Badge>
+              </Box>
             </Flex>
 
             {/* Sections List */}
@@ -926,40 +975,47 @@ export default function WebPageBuilder() {
                       </HStack>
 
                       {isSelected && (
-                        <HStack bg="blue.600" p={1} borderRadius="lg" spacing={0.5} pointerEvents="auto" boxShadow="md">
+                        <HStack bg="blue.600" p={0.5} borderRadius="md" spacing={0.5} pointerEvents="auto" boxShadow="md">
                           <IconButton
                             aria-label="Move Up"
-                            icon={<ArrowUp size={12} />}
+                            icon={<ArrowUp size={11} />}
                             size="xs"
-                            colorScheme="whiteAlpha"
+                            minW={5}
+                            h={5}
                             variant="ghost"
                             color="white"
+                            _hover={{ bg: 'blue.700' }}
                             onClick={(e) => { e.stopPropagation(); moveSection(idx, -1); }}
                           />
                           <IconButton
                             aria-label="Move Down"
-                            icon={<ArrowDown size={12} />}
+                            icon={<ArrowDown size={11} />}
                             size="xs"
-                            colorScheme="whiteAlpha"
+                            minW={5}
+                            h={5}
                             variant="ghost"
                             color="white"
+                            _hover={{ bg: 'blue.700' }}
                             onClick={(e) => { e.stopPropagation(); moveSection(idx, 1); }}
                           />
                           <IconButton
                             aria-label="Duplicate"
-                            icon={<Copy size={12} />}
+                            icon={<Copy size={11} />}
                             size="xs"
-                            colorScheme="whiteAlpha"
+                            minW={5}
+                            h={5}
                             variant="ghost"
                             color="white"
+                            _hover={{ bg: 'blue.700' }}
                             onClick={(e) => { e.stopPropagation(); duplicateSection(idx); }}
                           />
                           <IconButton
                             aria-label="Delete"
-                            icon={<Trash2 size={12} />}
+                            icon={<Trash2 size={11} />}
                             size="xs"
+                            minW={5}
+                            h={5}
                             colorScheme="red"
-                            variant="solid"
                             onClick={(e) => { e.stopPropagation(); deleteSection(sec.id); }}
                           />
                         </HStack>
@@ -967,7 +1023,7 @@ export default function WebPageBuilder() {
                     </Flex>
 
                     {/* Section Visual Preview */}
-                    <SectionCanvasPreview section={sec} />
+                    <SectionCanvasPreview section={sec} previewDevice={previewDevice} />
                   </Box>
                 );
               })
@@ -975,10 +1031,10 @@ export default function WebPageBuilder() {
           </Box>
 
           {/* SEO & SEARCH SETTINGS */}
-          <Box mt={4} bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
+          <Box mt={3} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
             <Flex
-              px={5}
-              py={3.5}
+              px={4}
+              py={3}
               align="center"
               justify="space-between"
               cursor="pointer"
@@ -987,19 +1043,19 @@ export default function WebPageBuilder() {
               borderColor="gray.100"
             >
               <HStack spacing={2.5}>
-                <Flex w={8} h={8} borderRadius="lg" bg="blue.50" color="blue.600" align="center" justify="center">
-                  <Search size={16} />
+                <Flex w={7} h={7} borderRadius="lg" bg="blue.50" color="blue.600" align="center" justify="center">
+                  <Search size={14} />
                 </Flex>
                 <Box>
                   <Heading size="xs" fontWeight="extrabold" color="gray.900">SEO &amp; Search Settings</Heading>
-                  <Text fontSize="11px" color="gray.500">Manage how your page appears in search engines (Google, Bing, etc.)</Text>
+                  <Text fontSize="11px" color="gray.500">Manage how your page appears in Google &amp; search engines</Text>
                 </Box>
               </HStack>
               {seoOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </Flex>
 
             <Collapse in={seoOpen} animateOpacity>
-              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} p={5}>
+              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} p={4}>
                 <VStack spacing={3} align="stretch">
                   <FormControl>
                     <Flex justify="space-between" mb={1}>
@@ -1036,9 +1092,9 @@ export default function WebPageBuilder() {
                 <VStack spacing={3} align="stretch">
                   <FormControl>
                     <FormLabel fontSize="xs" fontWeight="bold" color="gray.700" mb={1}>
-                      Search Keywords (Focus &amp; Related) *
+                      Search Keywords *
                     </FormLabel>
-                    <Wrap spacing={1.5} p={2} border="1px solid" borderColor="gray.200" borderRadius="lg" mb={2} minH="42px">
+                    <Wrap spacing={1.5} p={2} border="1px solid" borderColor="gray.200" borderRadius="lg" mb={2} minH="40px">
                       {(seo.keywords || []).map((kw, i) => (
                         <WrapItem key={i}>
                           <ChakraTag size="sm" colorScheme="blue" borderRadius="full">
@@ -1069,8 +1125,8 @@ export default function WebPageBuilder() {
                   </FormControl>
 
                   <Box pt={1}>
-                    <Text fontSize="xs" fontWeight="bold" color="gray.700" mb={2}>Additional SEO Options</Text>
-                    <VStack align="start" spacing={2}>
+                    <Text fontSize="xs" fontWeight="bold" color="gray.700" mb={1.5}>Additional SEO Options</Text>
+                    <VStack align="start" spacing={1.5}>
                       <Checkbox
                         size="sm"
                         colorScheme="blue"
@@ -1090,7 +1146,7 @@ export default function WebPageBuilder() {
                       <Input
                         size="xs"
                         borderRadius="md"
-                        placeholder="Canonical URL (optional, e.g. https://zomocook.in/hire-cook)"
+                        placeholder="Canonical URL (optional)"
                         value={seo.canonicalUrl}
                         onChange={(e) => setSeo(prev => ({ ...prev, canonicalUrl: e.target.value }))}
                       />
@@ -1103,11 +1159,11 @@ export default function WebPageBuilder() {
         </GridItem>
 
         {/* RIGHT PANEL: SECTION SETTINGS */}
-        <GridItem bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
-          <Flex px={4} py={3} borderBottom="1px solid" borderColor="gray.100" align="center" justify="space-between">
+        <GridItem bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" overflow="hidden" boxShadow="xs">
+          <Flex px={3.5} py={3} borderBottom="1px solid" borderColor="gray.100" align="center" justify="space-between">
             <Heading size="xs" fontWeight="extrabold" color="gray.900">Section Settings</Heading>
             {selectedSection && (
-              <HStack spacing={2}>
+              <HStack spacing={1.5}>
                 <Text fontSize="11px" fontWeight="bold" color={selectedSection.enabled !== false ? 'green.600' : 'gray.400'}>
                   {selectedSection.enabled !== false ? 'Enabled' : 'Hidden'}
                 </Text>
@@ -1125,16 +1181,16 @@ export default function WebPageBuilder() {
             <Box p={8} textAlign="center" color="gray.400">
               <Settings2 size={28} style={{ margin: '0 auto 8px' }} />
               <Text fontSize="xs" fontWeight="bold" color="gray.600">No Section Selected</Text>
-              <Text fontSize="11px">Click any section on the canvas to edit its content, design, or advanced settings.</Text>
+              <Text fontSize="11px">Click any section on the canvas to edit its settings.</Text>
             </Box>
           ) : (
             <>
-              <Box px={4} pt={3} pb={2} borderBottom="1px solid" borderColor="gray.100">
+              <Box px={3.5} pt={2.5} pb={2} borderBottom="1px solid" borderColor="gray.100">
                 <Badge colorScheme="blue" mb={2} fontSize="10px">{selectedSection.label || selectedSection.type}</Badge>
-                <Grid templateColumns="repeat(3, 1fr)" gap={1} bg="gray.100" p={1} borderRadius="xl">
+                <Grid templateColumns="repeat(3, 1fr)" gap={1} bg="gray.100" p={1} borderRadius="lg">
                   <Button
                     size="xs"
-                    leftIcon={<Settings2 size={12} />}
+                    leftIcon={<Settings2 size={11} />}
                     variant={rightTab === 'content' ? 'solid' : 'ghost'}
                     bg={rightTab === 'content' ? 'white' : 'transparent'}
                     color={rightTab === 'content' ? 'blue.600' : 'gray.600'}
@@ -1144,7 +1200,7 @@ export default function WebPageBuilder() {
                   </Button>
                   <Button
                     size="xs"
-                    leftIcon={<Palette size={12} />}
+                    leftIcon={<Palette size={11} />}
                     variant={rightTab === 'design' ? 'solid' : 'ghost'}
                     bg={rightTab === 'design' ? 'white' : 'transparent'}
                     color={rightTab === 'design' ? 'blue.600' : 'gray.600'}
@@ -1154,7 +1210,7 @@ export default function WebPageBuilder() {
                   </Button>
                   <Button
                     size="xs"
-                    leftIcon={<Sliders size={12} />}
+                    leftIcon={<Sliders size={11} />}
                     variant={rightTab === 'advanced' ? 'solid' : 'ghost'}
                     bg={rightTab === 'advanced' ? 'white' : 'transparent'}
                     color={rightTab === 'advanced' ? 'blue.600' : 'gray.600'}
@@ -1165,7 +1221,7 @@ export default function WebPageBuilder() {
                 </Grid>
               </Box>
 
-              <Box p={4} maxH="650px" overflowY="auto">
+              <Box p={3.5} maxH="640px" overflowY="auto">
                 {rightTab === 'content' && (
                   <SectionContentEditor
                     section={selectedSection}
@@ -1181,7 +1237,7 @@ export default function WebPageBuilder() {
                       <HStack>
                         <Input
                           type="color"
-                          w={12}
+                          w={10}
                           h={8}
                           p={0.5}
                           value={selectedSection.design?.backgroundColor || '#ffffff'}
@@ -1200,7 +1256,7 @@ export default function WebPageBuilder() {
                       <HStack>
                         <Input
                           type="color"
-                          w={12}
+                          w={10}
                           h={8}
                           p={0.5}
                           value={selectedSection.design?.textColor || '#0f172a'}
@@ -1219,7 +1275,7 @@ export default function WebPageBuilder() {
                       <HStack>
                         <Input
                           type="color"
-                          w={12}
+                          w={10}
                           h={8}
                           p={0.5}
                           value={selectedSection.design?.accentColor || '#dc2626'}
@@ -1333,7 +1389,7 @@ export default function WebPageBuilder() {
                       setMediaModalOpen(false);
                     }}
                   >
-                    <Image src={resolveImgUrl(m.data?.url)} alt={m.name} h="90px" w="full" objectFit="cover" />
+                    <Image src={resolveImgUrl(m.data?.url)} alt={m.name} h="90px" w="full" objectFit="cover" fallbackSrc={FALLBACK_CHEF_SVG} />
                     <Text fontSize="10px" p={1.5} noOfLines={1} fontWeight="semibold">{m.name}</Text>
                   </Box>
                 ))}
@@ -1349,40 +1405,55 @@ export default function WebPageBuilder() {
 /* ============================================================================
    LIVE CANVAS PREVIEW RENDERER FOR ALL 12 SECTION TYPES
    ============================================================================ */
-function SectionCanvasPreview({ section }) {
+function SectionCanvasPreview({ section, previewDevice }) {
   const c = section.content || {};
   const d = section.design || {};
-  const py = d.paddingY === 'sm' ? 5 : d.paddingY === 'lg' ? 12 : 8;
+  const py = d.paddingY === 'sm' ? 4 : d.paddingY === 'lg' ? 10 : 7;
   const bg = d.backgroundColor || '#ffffff';
   const color = d.textColor || '#0f172a';
   const accent = d.accentColor || '#dc2626';
+  const isMobile = previewDevice === 'mobile';
 
   if (section.type === 'hero') {
     return (
-      <Box bg={bg} color={color} px={6} py={py}>
-        <Grid templateColumns={{ base: '1fr', md: '1.2fr 0.8fr' }} gap={6} alignItems="center">
-          <Box>
-            <Heading size="lg" fontWeight="extrabold" lineHeight="short" mb={2}>{c.heading}</Heading>
-            <Text fontSize="xs" opacity={0.85} mb={3}>{c.subheading}</Text>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py}>
+        <Grid templateColumns={isMobile ? '1fr' : '1.25fr 0.75fr'} gap={4} alignItems="center">
+          <Box minW={0}>
+            <Text fontSize="xl" fontWeight="extrabold" lineHeight="1.2" mb={2}>
+              {c.heading}
+            </Text>
+            <Text fontSize="11px" opacity={0.85} lineHeight="1.45" mb={3}>
+              {c.subheading}
+            </Text>
             {(c.features || []).length > 0 && (
-              <Wrap spacing={2} mb={4}>
+              <Wrap spacing={1.5} mb={3}>
                 {c.features.map((f, i) => (
                   <WrapItem key={i}>
-                    <Badge bg="white" color="gray.800" border="1px solid" borderColor="gray.200" borderRadius="full" px={2.5} py={0.5} fontSize="10px">
+                    <Box
+                      bg="white"
+                      color="gray.800"
+                      border="1px solid"
+                      borderColor="gray.200"
+                      borderRadius="full"
+                      px={2.5}
+                      py={0.5}
+                      fontSize="10px"
+                      fontWeight="semibold"
+                    >
                       ✓ {f}
-                    </Badge>
+                    </Box>
                   </WrapItem>
                 ))}
               </Wrap>
             )}
             <HStack spacing={2} flexWrap="wrap">
               {c.primaryBtnText && (
-                <Button size="sm" bg={accent} color="white" _hover={{ opacity: 0.9 }} borderRadius="lg">
+                <Button size="xs" px={3.5} py={4} bg={accent} color="white" _hover={{ opacity: 0.9 }} borderRadius="lg" fontSize="11px">
                   {c.primaryBtnText}
                 </Button>
               )}
               {c.secondaryBtnText && (
-                <Button size="sm" variant="outline" bg="white" color="gray.800" borderRadius="lg">
+                <Button size="xs" px={3.5} py={4} variant="outline" bg="white" color="gray.800" borderRadius="lg" fontSize="11px">
                   {c.secondaryBtnText}
                 </Button>
               )}
@@ -1394,9 +1465,11 @@ function SectionCanvasPreview({ section }) {
               alt="Hero"
               borderRadius="xl"
               w="full"
-              h="200px"
+              h={isMobile ? '140px' : '170px'}
               objectFit="cover"
-              fallbackSrc="https://via.placeholder.com/400x240?text=Hero+Banner"
+              fallbackSrc={FALLBACK_CHEF_SVG}
+              border="1px solid"
+              borderColor="gray.200"
             />
           </Box>
         </Grid>
@@ -1405,18 +1478,22 @@ function SectionCanvasPreview({ section }) {
   }
 
   if (section.type === 'services') {
-    const cols = Number(c.columns) || 4;
+    const cols = isMobile ? 1 : previewDevice === 'tablet' ? 2 : Math.min(Number(c.columns) || 4, 4);
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        {c.badge && <Badge colorScheme="purple" borderRadius="full" px={3} py={0.5} mb={2} fontSize="10px">{c.badge}</Badge>}
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={5}>{c.subheading}</Text>
-        <SimpleGrid columns={{ base: 1, sm: 2, md: cols }} spacing={3} textAlign="left">
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        {c.badge && (
+          <Box display="inline-block" bg="purple.50" color="purple.700" borderRadius="full" px={3} py={0.5} mb={2} fontSize="10px" fontWeight="bold">
+            {c.badge}
+          </Box>
+        )}
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={cols} spacing={2.5} textAlign="left">
           {(c.cards || []).map((card, i) => (
-            <Box key={i} bg="white" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
-              <Text fontSize="xl" mb={1}>{card.icon || '🍳'}</Text>
-              <Text fontSize="xs" fontWeight="bold" color="gray.900">{card.title}</Text>
-              <Text fontSize="11px" color="gray.500" mt={1}>{card.description}</Text>
+            <Box key={i} bg="white" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
+              <Text fontSize="lg" mb={1}>{card.icon || '🍳'}</Text>
+              <Text fontSize="11px" fontWeight="bold" color="gray.900" lineHeight="short">{card.title}</Text>
+              <Text fontSize="10px" color="gray.500" mt={1} lineHeight="short">{card.description}</Text>
             </Box>
           ))}
         </SimpleGrid>
@@ -1426,8 +1503,8 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'text') {
     return (
-      <Box bg={bg} color={color} px={6} py={py}>
-        <Heading size="md" fontWeight="extrabold" mb={2}>{c.heading}</Heading>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py}>
+        <Text fontSize="md" fontWeight="extrabold" mb={1.5}>{c.heading}</Text>
         <Text fontSize="xs" opacity={0.85} whiteSpace="pre-line">{c.body}</Text>
       </Box>
     );
@@ -1435,15 +1512,15 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'why_choose_us') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
-        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} textAlign="left">
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={isMobile ? 1 : 3} spacing={2.5} textAlign="left">
           {(c.items || []).map((item, i) => (
-            <Box key={i} bg="white" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200">
+            <Box key={i} bg="white" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200">
               <Text fontSize="lg" mb={1}>{item.icon || '⭐'}</Text>
-              <Text fontSize="xs" fontWeight="bold" color="gray.900">{item.title}</Text>
-              <Text fontSize="11px" color="gray.500" mt={1}>{item.description}</Text>
+              <Text fontSize="11px" fontWeight="bold" color="gray.900">{item.title}</Text>
+              <Text fontSize="10px" color="gray.500" mt={1}>{item.description}</Text>
             </Box>
           ))}
         </SimpleGrid>
@@ -1453,15 +1530,15 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'how_it_works') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
-        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={isMobile ? 1 : 3} spacing={2.5}>
           {(c.steps || []).map((st, i) => (
-            <Box key={i} bg="gray.50" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200">
-              <Badge colorScheme="blue" mb={1.5}>{st.step || `0${i + 1}`}</Badge>
-              <Text fontSize="xs" fontWeight="bold" color="gray.900">{st.title}</Text>
-              <Text fontSize="11px" color="gray.500" mt={1}>{st.description}</Text>
+            <Box key={i} bg="gray.50" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Badge colorScheme="blue" mb={1}>{st.step || `0${i + 1}`}</Badge>
+              <Text fontSize="11px" fontWeight="bold" color="gray.900">{st.title}</Text>
+              <Text fontSize="10px" color="gray.500" mt={1}>{st.description}</Text>
             </Box>
           ))}
         </SimpleGrid>
@@ -1471,17 +1548,17 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'pricing') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
-        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} textAlign="left">
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={isMobile ? 1 : 3} spacing={2.5} textAlign="left">
           {(c.plans || []).map((plan, i) => (
-            <Box key={i} bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.200">
+            <Box key={i} bg="white" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200">
               <Text fontSize="xs" fontWeight="extrabold" color="gray.900">{plan.name}</Text>
-              <Text fontSize="sm" fontWeight="extrabold" color={accent} my={1}>{plan.price}</Text>
-              <VStack align="start" spacing={1} mt={2}>
+              <Text fontSize="xs" fontWeight="extrabold" color={accent} my={1}>{plan.price}</Text>
+              <VStack align="start" spacing={0.5} mt={1.5}>
                 {(plan.features || []).map((f, idx) => (
-                  <Text key={idx} fontSize="11px" color="gray.600">✓ {f}</Text>
+                  <Text key={idx} fontSize="10px" color="gray.600">✓ {f}</Text>
                 ))}
               </VStack>
             </Box>
@@ -1493,14 +1570,14 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'testimonials') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} textAlign="left">
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={4}>{c.subheading}</Text>
+        <SimpleGrid columns={isMobile ? 1 : 2} spacing={2.5} textAlign="left">
           {(c.items || []).map((t, i) => (
-            <Box key={i} bg="gray.50" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200">
-              <Text fontSize="xs" color="gray.700" fontStyle="italic">"{t.quote}"</Text>
-              <Text fontSize="11px" fontWeight="bold" color="gray.900" mt={2}>{t.name} — {t.role}</Text>
+            <Box key={i} bg="gray.50" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200">
+              <Text fontSize="11px" color="gray.700" fontStyle="italic">"{t.quote}"</Text>
+              <Text fontSize="10px" fontWeight="bold" color="gray.900" mt={1.5}>{t.name} — {t.role}</Text>
             </Box>
           ))}
         </SimpleGrid>
@@ -1510,14 +1587,14 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'faqs') {
     return (
-      <Box bg={bg} color={color} px={6} py={py}>
-        <Heading size="md" fontWeight="extrabold" mb={1} textAlign="center">{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={4} textAlign="center">{c.subheading}</Text>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py}>
+        <Text fontSize="md" fontWeight="extrabold" mb={1} textAlign="center">{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={4} textAlign="center">{c.subheading}</Text>
         <VStack spacing={2} align="stretch">
           {(c.items || []).map((f, i) => (
             <Box key={i} bg="white" p={3} borderRadius="xl" border="1px solid" borderColor="gray.200">
               <Text fontSize="xs" fontWeight="bold" color="gray.900">{f.question}</Text>
-              <Text fontSize="11px" color="gray.600" mt={1}>{f.answer}</Text>
+              <Text fontSize="11px" color="gray.600" mt={0.5}>{f.answer}</Text>
             </Box>
           ))}
         </VStack>
@@ -1527,21 +1604,21 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'cta') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.85} mb={4}>{c.subheading}</Text>
-        <Button size="sm" bg={accent} color="white" borderRadius="lg">{c.buttonText || 'Get Started'}</Button>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.85} mb={3}>{c.subheading}</Text>
+        <Button size="xs" px={4} py={4} bg={accent} color="white" borderRadius="lg">{c.buttonText || 'Get Started'}</Button>
       </Box>
     );
   }
 
   if (section.type === 'gallery') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={4}>{c.heading}</Heading>
-        <SimpleGrid columns={{ base: 2, md: 3 }} spacing={3}>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={3}>{c.heading}</Text>
+        <SimpleGrid columns={isMobile ? 2 : 3} spacing={2.5}>
           {(c.images || []).map((img, i) => (
-            <Image key={i} src={resolveImgUrl(img)} alt={`Gallery ${i + 1}`} h="110px" w="full" objectFit="cover" borderRadius="xl" />
+            <Image key={i} src={resolveImgUrl(img)} alt={`Gallery ${i + 1}`} h="95px" w="full" objectFit="cover" borderRadius="lg" fallbackSrc={FALLBACK_CHEF_SVG} />
           ))}
         </SimpleGrid>
       </Box>
@@ -1550,9 +1627,9 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'video') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={2}>{c.heading}</Heading>
-        <Box bg="gray.900" color="white" p={8} borderRadius="xl" fontSize="xs">
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={2}>{c.heading}</Text>
+        <Box bg="gray.900" color="white" p={6} borderRadius="xl" fontSize="xs">
           Video Embed: {c.videoUrl}
         </Box>
         {c.caption && <Text fontSize="11px" opacity={0.75} mt={2}>{c.caption}</Text>}
@@ -1562,13 +1639,13 @@ function SectionCanvasPreview({ section }) {
 
   if (section.type === 'enquiry_form') {
     return (
-      <Box bg={bg} color={color} px={6} py={py} textAlign="center">
-        <Heading size="md" fontWeight="extrabold" mb={1}>{c.heading}</Heading>
-        <Text fontSize="xs" opacity={0.75} mb={4}>{c.subheading}</Text>
-        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={2} maxW="600px" mx="auto">
-          <Input size="sm" placeholder="Your Name" isReadOnly bg="gray.50" />
-          <Input size="sm" placeholder="Phone Number" isReadOnly bg="gray.50" />
-          <Button size="sm" bg={accent} color="white">{c.buttonText || 'Submit'}</Button>
+      <Box bg={bg} color={color} px={5} pt={9} pb={py} textAlign="center">
+        <Text fontSize="md" fontWeight="extrabold" mb={1}>{c.heading}</Text>
+        <Text fontSize="11px" opacity={0.75} mb={3}>{c.subheading}</Text>
+        <SimpleGrid columns={isMobile ? 1 : 3} spacing={2} maxW="540px" mx="auto">
+          <Input size="xs" placeholder="Your Name" isReadOnly bg="gray.50" />
+          <Input size="xs" placeholder="Phone Number" isReadOnly bg="gray.50" />
+          <Button size="xs" bg={accent} color="white">{c.buttonText || 'Submit'}</Button>
         </SimpleGrid>
       </Box>
     );
@@ -1599,7 +1676,7 @@ function SectionContentEditor({ section, onChange, onOpenMediaPicker }) {
 
         <Box>
           <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Features / Bullet Points</FormLabel>
-          <VStack spacing={2} align="stretch">
+          <VStack spacing={1.5} align="stretch">
             {features.map((feat, i) => (
               <HStack key={i}>
                 <Input
@@ -1657,7 +1734,7 @@ function SectionContentEditor({ section, onChange, onOpenMediaPicker }) {
         <FormControl>
           <FormLabel fontSize="xs" fontWeight="bold" color="gray.700">Banner Image</FormLabel>
           <HStack spacing={2}>
-            <Image src={resolveImgUrl(c.image)} alt="Banner" w={12} h={10} borderRadius="md" objectFit="cover" />
+            <Image src={resolveImgUrl(c.image)} alt="Banner" w={12} h={10} borderRadius="md" objectFit="cover" fallbackSrc={FALLBACK_CHEF_SVG} />
             <Button size="xs" leftIcon={<ImageIcon size={12} />} onClick={onOpenMediaPicker} flex={1}>
               Change Image
             </Button>
@@ -1813,7 +1890,6 @@ function SectionContentEditor({ section, onChange, onOpenMediaPicker }) {
     );
   }
 
-  // Generic Fallback JSON/Fields Editor for remaining section types (faqs, pricing, testimonials, why_choose_us, how_it_works, gallery, video)
   return (
     <VStack spacing={3} align="stretch">
       {c.heading !== undefined && (
