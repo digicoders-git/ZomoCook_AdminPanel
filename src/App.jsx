@@ -57,6 +57,8 @@ import QuickBookingsDashboard from './pages/QuickBookingsDashboard';
 import RatingReviewList from './pages/RatingReviewList';
 import WebPageManagement from './pages/WebPageManagement';
 import WebPageBuilder from './pages/WebPageBuilder';
+import ProjectManagement from './pages/ProjectManagement';
+import QuickHiringManagement from './pages/QuickHiringManagement';
 
 // ─── Helper: Get current logged-in user's data ──────────────────────────────
 const getAdminData = () => {
@@ -388,6 +390,16 @@ function App() {
         <Route path="/replacements" element={
           <PermissionRoute permission="job_management:view">
             <Layout><ReplacementDashboard /></Layout>
+          </PermissionRoute>
+        } />
+        <Route path="/projects" element={
+          <PermissionRoute permission="job_management:view">
+            <Layout><ProjectManagement /></Layout>
+          </PermissionRoute>
+        } />
+        <Route path="/quick-hiring" element={
+          <PermissionRoute permission="job_management:view">
+            <Layout><QuickHiringManagement /></Layout>
           </PermissionRoute>
         } />
 

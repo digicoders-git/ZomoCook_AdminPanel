@@ -92,6 +92,28 @@ const navCategories = [
           { name: 'Replacements', path: '/replacements', permission: 'job_management:view' },
         ]
       },
+      {
+        name: 'Quick Hiring', icon: Zap, path: '/quick-hiring', permission: 'job_management:view',
+        children: [
+          { name: 'Dashboard', path: '/quick-hiring?view=overview', permission: 'job_management:view' },
+          { name: 'All Quick Hiring Leads', path: '/quick-hiring?view=leads', permission: 'job_management:view' },
+          { name: 'Staff Requirements', path: '/quick-hiring?view=requirements', permission: 'job_management:view' },
+          { name: 'Package Management', path: '/quick-hiring?view=packages', permission: 'job_management:view' },
+          { name: 'Applied Candidates', path: '/quick-hiring?view=applied', permission: 'job_management:view' },
+          { name: 'Document Verification', path: '/quick-hiring?view=documents', permission: 'job_management:view' },
+          { name: 'Replacement / Assign', path: '/quick-hiring?view=replacements', permission: 'job_management:view' },
+        ]
+      },
+      {
+        name: 'Projects', icon: Layers, path: '/projects', permission: 'job_management:view',
+        children: [
+          { name: 'All Project', path: '/projects', permission: 'job_management:view' },
+          { name: 'Add New Project', path: '/projects?action=add', permission: 'job_management:view' },
+          { name: 'Upcoming Project', path: '/projects?status=upcoming', permission: 'job_management:view' },
+          { name: 'Running Project', path: '/projects?status=running', permission: 'job_management:view' },
+          { name: 'Closed Project', path: '/projects?status=closed', permission: 'job_management:view' },
+        ]
+      },
       { name: 'Assignments', icon: ListMenu, path: '/replacements', permission: 'job_management:view' },
       { name: 'Enquiries & Leads', icon: MessageSquare, path: '/queries', permission: 'query_management:view' },
       { name: 'Rating & Review', icon: Star, path: '/reviews', permission: 'job_management:view' },
@@ -592,6 +614,7 @@ const Navbar = ({ onOpen, toggleCollapse, isCollapsed, onLogoutOpen }) => {
     if (pathname === '/') return 'Dashboard';
     if (pathname.includes('/customers')) return 'Customer Management';
     if (pathname.includes('/jobs')) return 'Job Management';
+    if (pathname.includes('/projects')) return 'Project Management';
     if (pathname.includes('/candidates')) return 'Candidate Management';
     if (pathname.includes('/cook-approvals')) return 'Cook Profile Approvals';
     if (pathname.includes('/notifications')) return 'Notifications';
