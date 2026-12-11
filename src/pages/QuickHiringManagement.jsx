@@ -400,7 +400,10 @@ export default function QuickHiringManagement() {
                       .includes('domestic') || j.jobCategory === 'home'
                       ? 'Domestic'
                       : 'Commercial',
-                  city: j.city || 'Lucknow',
+                  city:
+                    j.city ||
+                    (j.location ? String(j.location).split(',').slice(-1)[0].trim() : '') ||
+                    '—',
                   staff: totalStaff,
                   category:
                     reqs.map((r) => r.role || r.category).filter(Boolean).join(', ') ||
@@ -415,7 +418,7 @@ export default function QuickHiringManagement() {
                   sales: 'Unassigned',
                   hr: 'Unassigned',
                   food: reqs[0]?.accommodation || 'Not specified',
-                  address: j.location || j.address || '',
+                  address: j.address || j.location || '',
                   salary: reqs[0]?.salary || j.salaryRange || 'Negotiable',
                   requirements: reqs.map((r) => ({
                     serviceCategory: r.category || j.jobCategory || 'Staff',
@@ -554,7 +557,7 @@ export default function QuickHiringManagement() {
               <th>Lead / Date</th>
               <th>Client</th>
               <th>Service</th>
-              <th>City</th>
+              <th>City &amp; Address</th>
               <th>Staff</th>
               <th>Package Value</th>
               <th>Payment</th>
@@ -575,7 +578,16 @@ export default function QuickHiringManagement() {
                   <span className="qh-sub">{l.mobile}</span>
                 </td>
                 <td>{l.type}</td>
-                <td>{l.city}</td>
+                <td>
+                  <strong>{l.city || '—'}</strong>
+                  <span
+                    className="qh-sub"
+                    style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    title={l.address || ''}
+                  >
+                    {l.address || '—'}
+                  </span>
+                </td>
                 <td>
                   <strong>{l.staff} Staff</strong>
                   <span className="qh-sub">{l.category}</span>
