@@ -24,6 +24,7 @@ import {
   Package,
 } from 'lucide-react';
 import API_BASE_URL from '../apiConfig';
+import './QuickHiringManagement.css';
 
 const STAGES = [
   'New Lead',
@@ -88,8 +89,6 @@ const SAMPLE_LEADS = [
         city: 'Lucknow',
         salary: '₹25,000',
         status: 'Shortlisted',
-        profileUrl: '',
-        fileName: '',
         sharedDate: '10 Dec 2026',
       },
       {
@@ -101,8 +100,6 @@ const SAMPLE_LEADS = [
         city: 'Lucknow',
         salary: '₹21,000',
         status: 'Applied',
-        profileUrl: '',
-        fileName: '',
         sharedDate: '10 Dec 2026',
       },
       {
@@ -114,8 +111,6 @@ const SAMPLE_LEADS = [
         city: 'Lucknow',
         salary: '₹14,000',
         status: 'Applied',
-        profileUrl: '',
-        fileName: '',
         sharedDate: '10 Dec 2026',
       },
     ],
@@ -256,37 +251,32 @@ const SAMPLE_LEADS = [
 const money = (n) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-const STATUS_BADGE_MAP = {
-  'New Lead': 'bg-blue-50 text-blue-700 border-blue-200',
-  'Registration Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Package Created': 'bg-amber-50 text-amber-700 border-amber-200',
-  'Package Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Applied: 'bg-sky-50 text-sky-700 border-sky-200',
-  Shortlisting: 'bg-blue-50 text-blue-700 border-blue-200',
-  Shortlisted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Documents: 'bg-purple-50 text-purple-700 border-purple-200',
-  Trial: 'bg-amber-50 text-amber-700 border-amber-200',
-  Scheduled: 'bg-amber-50 text-amber-700 border-amber-200',
-  Selected: 'bg-purple-50 text-purple-700 border-purple-200',
-  Joined: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Paid: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Partial: 'bg-amber-50 text-amber-700 border-amber-200',
-  Pending: 'bg-rose-50 text-rose-700 border-rose-200',
-  'On Hold': 'bg-rose-50 text-rose-700 border-rose-200',
-  Cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
-  'Forwarded to Assignment': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-};
+const badgeColor = (s) =>
+  ({
+    'New Lead': 'blue',
+    'Registration Paid': 'green',
+    'Package Created': 'orange',
+    'Package Paid': 'green',
+    Applied: 'blue',
+    Shortlisting: 'blue',
+    Shortlisted: 'green',
+    Documents: 'purple',
+    Trial: 'orange',
+    Scheduled: 'orange',
+    Selected: 'purple',
+    Joined: 'green',
+    Completed: 'green',
+    Paid: 'green',
+    Partial: 'orange',
+    Pending: 'red',
+    'On Hold': 'red',
+    Cancelled: 'red',
+    'Forwarded to Assignment': 'purple',
+  }[s] || '');
 
-const StatusBadge = ({ value }) => {
-  const cls = STATUS_BADGE_MAP[value] || 'bg-slate-100 text-slate-600 border-slate-200';
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${cls}`}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current" />
-      {value || '—'}
-    </span>
-  );
-};
+const StatusBadge = ({ value }) => (
+  <span className={`qh-badge ${badgeColor(value)}`}>{value || '—'}</span>
+);
 
 const NAV_VIEWS = [
   { id: 'overview', label: 'Dashboard', icon: BarChart3 },
@@ -324,16 +314,14 @@ export default function QuickHiringManagement() {
   const [paymentFilter, setPaymentFilter] = useState('');
   const [openMenuId, setOpenMenuId] = useState(null);
 
-  // Modals
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const [detailTab, setDetailTab] = useState('Overview');
-  const [leadFormModal, setLeadFormModal] = useState(null); // null | { mode: 'create' | 'edit', lead?: obj }
-  const [actionModal, setActionModal] = useState(null); // null | { type: 'assign' | 'status', leadId: string }
+  const [leadFormModal, setLeadFormModal] = useState(null);
+  const [actionModal, setActionModal] = useState(null);
   const [profileModalLeadId, setProfileModalLeadId] = useState(null);
   const [trialModalLeadId, setTrialModalLeadId] = useState(null);
   const [replacementModalLeadId, setReplacementModalLeadId] = useState(null);
 
-  // Package Rules State
   const [pkgRules, setPkgRules] = useState({
     shortlisting: 499,
     trial: 999,
@@ -343,7 +331,6 @@ export default function QuickHiringManagement() {
     gst: 18,
   });
 
-  // Sync URL query ?view=...
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const v = params.get('view');
@@ -352,16 +339,14 @@ export default function QuickHiringManagement() {
     }
   }, [location.search]);
 
-  // Persist to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('zomoQuickHiringLeads', JSON.stringify(leads));
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
   }, [leads]);
 
-  // Fetch live Quick Hiring jobs from backend and merge
   useEffect(() => {
     const fetchLiveQuickHiring = async () => {
       try {
@@ -390,10 +375,13 @@ export default function QuickHiringManagement() {
               .map((j) => {
                 const reqs = Array.isArray(j.staffRequirements) ? j.staffRequirements : [];
                 const totalStaff =
-                  reqs.reduce((sum, r) => sum + Number(r.count || 1), 0) || Number(j.vacancies || 1);
+                  reqs.reduce((sum, r) => sum + Number(r.count || 1), 0) ||
+                  Number(j.vacancies || 1);
                 const subtotal = Number(j.pricing?.staffCharges || totalStaff * 3995);
                 const gst = Number(j.pricing?.gst || subtotal * 0.18);
-                const total = Number(j.pricing?.totalAmount || j.pricing?.total || subtotal + gst);
+                const total = Number(
+                  j.pricing?.totalAmount || j.pricing?.total || subtotal + gst
+                );
                 return {
                   id: j.jobCode || j._id,
                   backendId: j._id,
@@ -407,8 +395,9 @@ export default function QuickHiringManagement() {
                   customer: j.contactName || j.outletName || 'Customer',
                   mobile: j.contactPhone || j.phone || '—',
                   type:
-                    String(j.hiringPurpose || j.category || '').toLowerCase().includes('domestic') ||
-                    j.jobCategory === 'home'
+                    String(j.hiringPurpose || j.category || '')
+                      .toLowerCase()
+                      .includes('domestic') || j.jobCategory === 'home'
                       ? 'Domestic'
                       : 'Commercial',
                   city: j.city || 'Lucknow',
@@ -453,7 +442,7 @@ export default function QuickHiringManagement() {
           });
         }
       } catch {
-        // Backend optional in offline demo mode
+        // ignore if offline
       }
     };
     fetchLiveQuickHiring();
@@ -525,7 +514,13 @@ export default function QuickHiringManagement() {
     a.download = 'zomocook-quick-hiring-leads.csv';
     a.click();
     URL.revokeObjectURL(a.href);
-    Swal.fire({ icon: 'success', title: 'Exported', text: 'CSV downloaded.', timer: 1500, showConfirmButton: false });
+    Swal.fire({
+      icon: 'success',
+      title: 'Exported',
+      text: 'CSV downloaded.',
+      timer: 1500,
+      showConfirmButton: false,
+    });
   };
 
   const handleDeleteLead = async (lead) => {
@@ -546,121 +541,117 @@ export default function QuickHiringManagement() {
   const renderLeadTable = (rows) => {
     if (!rows.length) {
       return (
-        <div className="p-10 text-center text-slate-400 text-sm font-medium">
+        <div style={{ padding: '40px 20px', textAlign: 'center', color: '#8793a9', fontSize: 13 }}>
           No matching quick hiring records found.
         </div>
       );
     }
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse whitespace-nowrap">
+      <div className="qh-table-wrap">
+        <table className="qh-table">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-[10.5px] uppercase tracking-wider text-slate-500 font-extrabold">
-              <th className="py-3 px-4">Lead / Date</th>
-              <th className="py-3 px-4">Client</th>
-              <th className="py-3 px-4">Service</th>
-              <th className="py-3 px-4">City</th>
-              <th className="py-3 px-4">Staff</th>
-              <th className="py-3 px-4">Package Value</th>
-              <th className="py-3 px-4">Payment</th>
-              <th className="py-3 px-4">Hiring Status</th>
-              <th className="py-3 px-4">Assigned Team</th>
-              <th className="py-3 px-4 text-right">Action</th>
+            <tr>
+              <th>Lead / Date</th>
+              <th>Client</th>
+              <th>Service</th>
+              <th>City</th>
+              <th>Staff</th>
+              <th>Package Value</th>
+              <th>Payment</th>
+              <th>Hiring Status</th>
+              <th>Assigned Team</th>
+              <th style={{ textAlign: 'right' }}>Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-[12.5px] text-slate-600">
+          <tbody>
             {rows.map((l) => (
-              <tr key={l.id} className="hover:bg-slate-50/70 transition-colors">
-                <td className="py-3 px-4">
-                  <strong className="text-slate-900 block">{l.id}</strong>
-                  <span className="text-[11px] text-slate-400">{l.date}</span>
+              <tr key={l.id}>
+                <td>
+                  <strong>{l.id}</strong>
+                  <span className="qh-sub">{l.date}</span>
                 </td>
-                <td className="py-3 px-4">
-                  <strong className="text-slate-900 block">{l.customer}</strong>
-                  <span className="text-[11px] text-slate-400">{l.mobile}</span>
+                <td>
+                  <strong>{l.customer}</strong>
+                  <span className="qh-sub">{l.mobile}</span>
                 </td>
-                <td className="py-3 px-4 font-medium">{l.type}</td>
-                <td className="py-3 px-4">{l.city}</td>
-                <td className="py-3 px-4">
-                  <strong className="text-slate-900 block">{l.staff} Staff</strong>
-                  <span className="text-[11px] text-slate-400 max-w-[180px] truncate block">
-                    {l.category}
-                  </span>
+                <td>{l.type}</td>
+                <td>{l.city}</td>
+                <td>
+                  <strong>{l.staff} Staff</strong>
+                  <span className="qh-sub">{l.category}</span>
                 </td>
-                <td className="py-3 px-4 font-extrabold text-slate-900">{money(l.total)}</td>
-                <td className="py-3 px-4">
+                <td className="qh-money">{money(l.total)}</td>
+                <td>
                   <StatusBadge value={l.payment} />
                 </td>
-                <td className="py-3 px-4">
+                <td>
                   <StatusBadge value={l.status} />
                 </td>
-                <td className="py-3 px-4">
-                  <span className="font-semibold text-slate-800 block">{l.sales}</span>
-                  <span className="text-[11px] text-slate-400">HR: {l.hr}</span>
+                <td>
+                  <strong>{l.sales}</strong>
+                  <span className="qh-sub">HR: {l.hr}</span>
                 </td>
-                <td className="py-3 px-4 text-right relative">
-                  <button
-                    type="button"
-                    onClick={() => setOpenMenuId(openMenuId === l.id ? null : l.id)}
-                    className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 inline-flex items-center justify-center text-slate-600 cursor-pointer"
-                  >
-                    <MoreVertical className="w-4 h-4" />
-                  </button>
-                  {openMenuId === l.id && (
-                    <div className="absolute right-4 top-12 z-30 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 text-left">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          setSelectedLeadId(l.id);
-                          setDetailTab('Overview');
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-xs font-semibold text-slate-700"
-                      >
-                        🔍 View Lead Details
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          setLeadFormModal({ mode: 'edit', lead: l });
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-xs font-semibold text-slate-700"
-                      >
-                        ✏️ Edit Lead
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          setActionModal({ type: 'assign', leadId: l.id });
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-xs font-semibold text-slate-700"
-                      >
-                        👤 Assign Leads Manager
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          setActionModal({ type: 'status', leadId: l.id });
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-xs font-semibold text-slate-700"
-                      >
-                        ⇄ Change Hiring Status
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          handleDeleteLead(l);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-50 text-xs font-semibold text-rose-600"
-                      >
-                        🗑 Delete
-                      </button>
-                    </div>
-                  )}
+                <td style={{ textAlign: 'right' }}>
+                  <div className="qh-menu-wrap">
+                    <button
+                      type="button"
+                      className="qh-menu-btn"
+                      onClick={() => setOpenMenuId(openMenuId === l.id ? null : l.id)}
+                    >
+                      <MoreVertical size={15} />
+                    </button>
+                    {openMenuId === l.id && (
+                      <div className="qh-menu-list">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setSelectedLeadId(l.id);
+                            setDetailTab('Overview');
+                          }}
+                        >
+                          🔍 View Lead Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setLeadFormModal({ mode: 'edit', lead: l });
+                          }}
+                        >
+                          ✏️ Edit Lead
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setActionModal({ type: 'assign', leadId: l.id });
+                          }}
+                        >
+                          👤 Assign Leads Manager
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setActionModal({ type: 'status', leadId: l.id });
+                          }}
+                        >
+                          ⇄ Change Hiring Status
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            handleDeleteLead(l);
+                          }}
+                        >
+                          🗑 Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -671,40 +662,33 @@ export default function QuickHiringManagement() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 bg-[#f5f7fb] min-h-screen">
+    <div className="qh-page">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="qh-head">
         <div>
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">
-            Zomocook · Quick Hiring
-          </span>
-          <h1 className="text-2xl font-extrabold text-[#14284b] mt-0.5">
-            {NAV_VIEWS.find((v) => v.id === activeView)?.label || 'Quick Hiring Management'}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage Urgent / Quick Hiring leads, custom packages, candidate profiles, documents, trials &amp; replacements.
+          <span className="qh-eyebrow">Zomocook · Quick Hiring</span>
+          <h1>{NAV_VIEWS.find((v) => v.id === activeView)?.label || 'Quick Hiring Management'}</h1>
+          <p>
+            Manage Urgent / Quick Hiring leads, custom packages, candidate profiles, documents, trials
+            &amp; replacements.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" /> Export CSV
+        <div className="qh-head-actions">
+          <button type="button" className="qh-btn" onClick={handleExportCSV}>
+            <Download size={14} /> Export CSV
           </button>
           <button
             type="button"
+            className="qh-btn primary"
             onClick={() => setLeadFormModal({ mode: 'create' })}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Create New Lead
+            <Plus size={15} /> Create New Lead
           </button>
         </div>
       </div>
 
-      {/* Sub-navigation Bar (mirrors HTML sidebar) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5">
+      {/* Sub-Navigation Pills */}
+      <div className="qh-nav-pills">
         {NAV_VIEWS.map((nav) => {
           const Icon = nav.icon;
           const active = activeView === nav.id;
@@ -713,28 +697,20 @@ export default function QuickHiringManagement() {
               key={nav.id}
               type="button"
               onClick={() => setActiveView(nav.id)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition cursor-pointer ${
-                active
-                  ? 'bg-[#302e79] text-white shadow-sm'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
+              className={`qh-nav-pill ${active ? 'active' : ''}`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              {nav.label}
-              {nav.id === 'leads' && (
-                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white/20 text-[10px]">
-                  {leads.length}
-                </span>
-              )}
+              <Icon size={14} />
+              <span>{nav.label}</span>
+              {nav.id === 'leads' && <span className="qh-nav-count">{leads.length}</span>}
             </button>
           );
         })}
       </div>
 
-      {/* ================= VIEW: OVERVIEW / DASHBOARD ================= */}
+      {/* OVERVIEW / DASHBOARD */}
       {activeView === 'overview' && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <>
+          <div className="qh-kpi-grid">
             {[
               { label: 'Total Quick Hiring Leads', val: leads.length },
               {
@@ -750,105 +726,130 @@ export default function QuickHiringManagement() {
                 val: leads.reduce((a, l) => a + Number(l.staff || 0), 0),
               },
             ].map((k) => (
-              <div
-                key={k.label}
-                className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs"
-              >
-                <span className="text-[11px] font-bold text-slate-500">{k.label}</span>
-                <div className="text-2xl font-extrabold text-[#14284b] mt-2">{k.val}</div>
+              <div key={k.label} className="qh-card qh-kpi">
+                <div className="qh-kpi-top">
+                  <span className="qh-kpi-label">{k.label}</span>
+                  <span className="qh-badge blue">Live</span>
+                </div>
+                <div className="qh-kpi-val">{k.val}</div>
+                <div className="qh-kpi-foot">Across all quick hiring bookings</div>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-              <h3 className="font-extrabold text-sm text-[#14284b] mb-4">Hiring Pipeline</h3>
-              <div className="space-y-2.5">
-                {STAGES.map((s) => {
-                  const count = leads.filter((l) => l.status === s).length;
-                  const pct = leads.length ? Math.max((count / leads.length) * 100, count ? 8 : 0) : 0;
-                  return (
-                    <div key={s} className="grid grid-cols-[130px_1fr_32px] items-center gap-3 text-xs">
-                      <span className="font-semibold text-slate-600">{s}</span>
-                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-blue-600 to-teal-500"
-                          style={{ width: `${pct}%` }}
-                        />
+          <div className="qh-section-grid">
+            <div className="qh-card">
+              <div className="qh-card-head">
+                <div>
+                  <h3>Hiring Pipeline</h3>
+                  <p>Lead distribution by current stage</p>
+                </div>
+                <button
+                  type="button"
+                  className="qh-btn small"
+                  onClick={() => setActiveView('leads')}
+                >
+                  View Leads →
+                </button>
+              </div>
+              <div className="qh-card-body">
+                <div className="qh-bar-list">
+                  {STAGES.map((s) => {
+                    const count = leads.filter((l) => l.status === s).length;
+                    const pct = leads.length
+                      ? Math.max((count / leads.length) * 100, count ? 8 : 0)
+                      : 0;
+                    return (
+                      <div key={s} className="qh-bar-row">
+                        <span>{s}</span>
+                        <div className="qh-bar-track">
+                          <div className="qh-bar-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                        <strong>{count}</strong>
                       </div>
-                      <strong className="text-right text-slate-800">{count}</strong>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-              <h3 className="font-extrabold text-sm text-[#14284b] mb-4">Pending Actions</h3>
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-600">Payment follow-ups</span>
-                  <strong>{leads.filter((l) => l.payment !== 'Paid').length}</strong>
+            <div className="qh-card">
+              <div className="qh-card-head">
+                <div>
+                  <h3>Pending Actions</h3>
+                  <p>Items requiring team attention</p>
                 </div>
-                <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-600">Document verification</span>
-                  <strong>{leads.filter((l) => l.status === 'Documents').length}</strong>
-                </div>
-                <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-600">Shortlisting in progress</span>
-                  <strong>{leads.filter((l) => l.status === 'Shortlisting').length}</strong>
-                </div>
-                <div className="flex justify-between py-2">
-                  <span className="text-slate-600">Replacement requests</span>
-                  <strong>{leads.filter((l) => l.replacementRequest).length}</strong>
+                <span className="qh-badge orange">Action needed</span>
+              </div>
+              <div className="qh-card-body">
+                <div className="qh-task-list">
+                  <div className="qh-task">
+                    <span>Payment follow-ups</span>
+                    <strong>{leads.filter((l) => l.payment !== 'Paid').length}</strong>
+                  </div>
+                  <div className="qh-task">
+                    <span>Document verification pending</span>
+                    <strong>{leads.filter((l) => l.status === 'Documents').length}</strong>
+                  </div>
+                  <div className="qh-task">
+                    <span>Shortlisting in progress</span>
+                    <strong>{leads.filter((l) => l.status === 'Shortlisting').length}</strong>
+                  </div>
+                  <div className="qh-task">
+                    <span>Replacement requests</span>
+                    <strong>{leads.filter((l) => l.replacementRequest).length}</strong>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-[#14284b]">Recent Quick Hiring Leads</h3>
+          <div className="qh-card">
+            <div className="qh-card-head">
+              <div>
+                <h3>Recent Quick Hiring Leads</h3>
+                <p>Latest customer bookings and their current status</p>
+              </div>
               <button
                 type="button"
+                className="qh-btn small"
                 onClick={() => setActiveView('leads')}
-                className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
               >
-                View all →
+                View all
               </button>
             </div>
             {renderLeadTable(leads.slice(0, 5))}
           </div>
-        </div>
+        </>
       )}
 
-      {/* ================= VIEW: ALL LEADS / CLIENTS / COMPLETED ================= */}
+      {/* ALL LEADS / CLIENTS / COMPLETED */}
       {(activeView === 'leads' || activeView === 'clients' || activeView === 'completed') && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+        <div className="qh-card">
           {activeView === 'leads' && (
-            <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-2.5">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <div className="qh-filters">
+              <div className="qh-search">
+                <Search />
                 <input
+                  className="qh-input"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search lead ID, client, mobile or city..."
-                  className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-medium"
                 />
               </div>
               <select
+                className="qh-select"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700"
               >
                 <option value="">All Services</option>
                 <option value="Domestic">Domestic</option>
                 <option value="Commercial">Commercial</option>
               </select>
               <select
+                className="qh-select"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700"
               >
                 <option value="">All Statuses</option>
                 {STAGES.map((s) => (
@@ -858,9 +859,9 @@ export default function QuickHiringManagement() {
                 ))}
               </select>
               <select
+                className="qh-select"
                 value={paymentFilter}
                 onChange={(e) => setPaymentFilter(e.target.value)}
-                className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700"
               >
                 <option value="">All Payments</option>
                 <option value="Paid">Paid</option>
@@ -877,44 +878,48 @@ export default function QuickHiringManagement() {
         </div>
       )}
 
-      {/* ================= VIEW: STAFF REQUIREMENTS ================= */}
+      {/* STAFF REQUIREMENTS */}
       {activeView === 'requirements' && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse whitespace-nowrap">
+        <div className="qh-card">
+          <div className="qh-table-wrap">
+            <table className="qh-table">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[10.5px] uppercase text-slate-500 font-extrabold">
-                  <th className="py-3 px-4">Lead ID</th>
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Requirement</th>
-                  <th className="py-3 px-4">Staff Count</th>
-                  <th className="py-3 px-4">Salary Range</th>
-                  <th className="py-3 px-4">Food / Stay</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Action</th>
+                <tr>
+                  <th>Lead ID</th>
+                  <th>Client</th>
+                  <th>Requirement</th>
+                  <th>Staff Count</th>
+                  <th>Salary Range</th>
+                  <th>Food / Stay</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody>
                 {leads.flatMap((l) =>
                   l.category.split(',').map((c, idx) => (
                     <tr key={`${l.id}-${idx}`}>
-                      <td className="py-3 px-4 font-bold">{l.id}</td>
-                      <td className="py-3 px-4">{l.customer}</td>
-                      <td className="py-3 px-4 font-bold text-slate-900">{c.trim()}</td>
-                      <td className="py-3 px-4">1 Staff</td>
-                      <td className="py-3 px-4">{l.salary}</td>
-                      <td className="py-3 px-4">{l.food}</td>
-                      <td className="py-3 px-4">
+                      <td>
+                        <strong>{l.id}</strong>
+                      </td>
+                      <td>{l.customer}</td>
+                      <td>
+                        <strong>{c.trim()}</strong>
+                      </td>
+                      <td>1 Staff</td>
+                      <td>{l.salary}</td>
+                      <td>{l.food}</td>
+                      <td>
                         <StatusBadge value={l.status} />
                       </td>
-                      <td className="py-3 px-4">
+                      <td>
                         <button
                           type="button"
+                          className="qh-btn small"
                           onClick={() => {
                             setSelectedLeadId(l.id);
                             setDetailTab('Requirements');
                           }}
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold hover:bg-slate-50 cursor-pointer"
                         >
                           View
                         </button>
@@ -928,69 +933,72 @@ export default function QuickHiringManagement() {
         </div>
       )}
 
-      {/* ================= VIEW: PACKAGE MANAGEMENT ================= */}
+      {/* PACKAGE MANAGEMENT */}
       {activeView === 'packages' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-            <h3 className="font-extrabold text-sm text-[#14284b]">Per-Staff Package Pricing Rules</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {[
-                ['Multiple Profile Shortlisting (₹)', 'shortlisting'],
-                ['Interview & Trial Coordination (₹)', 'trial'],
-                ['Document Verification (₹)', 'doc'],
-                ['Replacement Support (₹)', 'replacement'],
-                ['Zomocook Support Duration (₹)', 'support'],
-                ['GST (%)', 'gst'],
-              ].map(([lbl, key]) => (
-                <div key={key}>
-                  <label className="block font-bold text-slate-600 mb-1">{lbl}</label>
-                  <input
-                    type="number"
-                    value={pkgRules[key]}
-                    onChange={(e) =>
-                      setPkgRules((prev) => ({ ...prev, [key]: Number(e.target.value) }))
-                    }
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold"
-                  />
-                </div>
-              ))}
+        <div className="qh-section-grid">
+          <div className="qh-card">
+            <div className="qh-card-head">
+              <h3>Per-Staff Package Pricing Rules</h3>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Pricing Rules Saved',
-                  timer: 1400,
-                  showConfirmButton: false,
-                })
-              }
-              className="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
-            >
-              Save Pricing Rules
-            </button>
+            <div className="qh-card-body">
+              <div className="qh-form-grid">
+                {[
+                  ['Multiple Profile Shortlisting (₹)', 'shortlisting'],
+                  ['Interview & Trial Coordination (₹)', 'trial'],
+                  ['Document Verification (₹)', 'doc'],
+                  ['Replacement Support (₹)', 'replacement'],
+                  ['Zomocook Support Duration (₹)', 'support'],
+                  ['GST (%)', 'gst'],
+                ].map(([lbl, key]) => (
+                  <div key={key} className="qh-field">
+                    <label>{lbl}</label>
+                    <input
+                      type="number"
+                      value={pkgRules[key]}
+                      onChange={(e) =>
+                        setPkgRules((prev) => ({ ...prev, [key]: Number(e.target.value) }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="qh-btn primary"
+                style={{ marginTop: 16 }}
+                onClick={() =>
+                  Swal.fire({
+                    icon: 'success',
+                    title: 'Pricing Rules Saved',
+                    timer: 1400,
+                    showConfirmButton: false,
+                  })
+                }
+              >
+                Save Pricing Rules
+              </button>
+            </div>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-[#14284b]">Assigned Customer Packages</h3>
+
+          <div className="qh-card">
+            <div className="qh-card-head">
+              <h3>Assigned Customer Packages</h3>
             </div>
             {renderLeadTable(leads)}
           </div>
         </div>
       )}
 
-      {/* ================= VIEW: APPLIED / SHORTLISTING / DOCS / TRIALS / HIRED / REPLACEMENTS / PAYMENTS / REPORTS / SETTINGS ================= */}
+      {/* OTHER WORKFLOW QUEUES */}
       {['applied', 'shortlisting', 'documents', 'trials', 'hired', 'replacements', 'payments'].includes(
         activeView
       ) && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-extrabold text-sm text-[#14284b]">
-              {NAV_VIEWS.find((n) => n.id === activeView)?.label}
-            </h3>
-            <span className="text-xs text-slate-500 font-semibold">
-              Click any row&apos;s View / Manage button to update details &amp; sync with Customer Dashboard
-            </span>
+        <div className="qh-card">
+          <div className="qh-card-head">
+            <div>
+              <h3>{NAV_VIEWS.find((n) => n.id === activeView)?.label}</h3>
+              <p>Click ⋮ → View Lead Details to manage candidates, documents, trials &amp; sync</p>
+            </div>
           </div>
           {renderLeadTable(
             activeView === 'payments'
@@ -1006,42 +1014,43 @@ export default function QuickHiringManagement() {
         </div>
       )}
 
+      {/* REPORTS */}
       {activeView === 'reports' && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <span className="text-xs text-slate-500 font-bold">Total Package Value</span>
-            <div className="text-2xl font-extrabold text-[#14284b] mt-2">
+        <div className="qh-kpi-grid">
+          <div className="qh-card qh-kpi">
+            <span className="qh-kpi-label">Total Package Value</span>
+            <div className="qh-kpi-val">
               {money(leads.reduce((a, l) => a + Number(l.total || 0), 0))}
             </div>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <span className="text-xs text-slate-500 font-bold">Total Bookings</span>
-            <div className="text-2xl font-extrabold text-[#14284b] mt-2">{leads.length}</div>
+          <div className="qh-card qh-kpi">
+            <span className="qh-kpi-label">Total Bookings</span>
+            <div className="qh-kpi-val">{leads.length}</div>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <span className="text-xs text-slate-500 font-bold">Staff Joined</span>
-            <div className="text-2xl font-extrabold text-[#14284b] mt-2">
+          <div className="qh-card qh-kpi">
+            <span className="qh-kpi-label">Staff Joined</span>
+            <div className="qh-kpi-val">
               {leads.reduce((a, l) => a + Number(l.joined || 0), 0)}
             </div>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <span className="text-xs text-slate-500 font-bold">Avg Staff / Lead</span>
-            <div className="text-2xl font-extrabold text-[#14284b] mt-2">
+          <div className="qh-card qh-kpi">
+            <span className="qh-kpi-label">Avg Staff / Lead</span>
+            <div className="qh-kpi-val">
               {(leads.reduce((a, l) => a + Number(l.staff || 0), 0) / Math.max(1, leads.length)).toFixed(1)}
             </div>
           </div>
         </div>
       )}
 
+      {/* SETTINGS */}
       {activeView === 'settings' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-2xl space-y-4">
-          <h3 className="font-extrabold text-base text-[#14284b]">Workflow Stages Enabled</h3>
-          <div className="flex flex-wrap gap-2">
+        <div className="qh-card" style={{ maxWidth: 680 }}>
+          <div className="qh-card-head">
+            <h3>Workflow Stages Enabled</h3>
+          </div>
+          <div className="qh-card-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {STAGES.map((s, i) => (
-              <span
-                key={s}
-                className="px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200"
-              >
+              <span key={s} className="qh-badge blue">
                 {i + 1}. {s}
               </span>
             ))}
@@ -1049,67 +1058,43 @@ export default function QuickHiringManagement() {
         </div>
       )}
 
-      {/* ================= LEAD DETAIL MODAL (11-STAGE STEPPER + 10 TABS) ================= */}
+      {/* LEAD DETAIL MODAL */}
       {selectedLead && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+          className="qh-backdrop"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedLeadId(null);
           }}
         >
-          <div className="bg-white rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h3 className="font-extrabold text-base text-[#14284b]">
-                  {selectedLead.id} · {selectedLead.customer}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {selectedLead.type} · {selectedLead.city} · {selectedLead.staff} Staff
-                </p>
-              </div>
+          <div className="qh-modal wide">
+            <div className="qh-modal-head">
+              <h3>
+                {selectedLead.id} · {selectedLead.customer}
+              </h3>
               <button
                 type="button"
+                className="qh-modal-close"
                 onClick={() => setSelectedLeadId(null)}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
-              {/* 11-Stage Progress Stepper */}
-              <div className="flex items-start overflow-x-auto pb-2 gap-1">
+            <div className="qh-modal-body">
+              <div className="qh-stepper">
                 {STAGES.map((s, i) => {
                   const curIdx = STAGES.indexOf(selectedLead.status);
-                  const done = i < curIdx;
-                  const current = i === curIdx;
+                  const cls = i < curIdx ? 'done' : i === curIdx ? 'current' : '';
                   return (
-                    <div key={s} className="flex-1 min-w-[82px] text-center">
-                      <div
-                        className={`w-7 h-7 rounded-full mx-auto flex items-center justify-center text-[11px] font-extrabold ${
-                          done
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : current
-                            ? 'bg-blue-600 text-white ring-4 ring-blue-100'
-                            : 'bg-slate-100 text-slate-400'
-                        }`}
-                      >
-                        {done ? '✓' : i + 1}
-                      </div>
-                      <span
-                        className={`block text-[10px] font-bold mt-1 ${
-                          current ? 'text-blue-600' : 'text-slate-500'
-                        }`}
-                      >
-                        {s}
-                      </span>
+                    <div key={s} className={`qh-step ${cls}`}>
+                      <div className="qh-step-circle">{i < curIdx ? '✓' : i + 1}</div>
+                      <span>{s}</span>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Detail Tabs */}
-              <div className="flex gap-1.5 overflow-x-auto bg-slate-100 p-1.5 rounded-xl">
+              <div className="qh-tabs">
                 {[
                   'Overview',
                   'Requirements',
@@ -1126,25 +1111,16 @@ export default function QuickHiringManagement() {
                     key={tab}
                     type="button"
                     onClick={() => setDetailTab(tab)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer ${
-                      detailTab === tab
-                        ? 'bg-white text-blue-600 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                    className={`qh-tab ${detailTab === tab ? 'active' : ''}`}
                   >
                     {tab}
-                    {tab === 'Applied' && (
-                      <span className="ml-1 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">
-                        {(selectedLead.candidates || []).length}
-                      </span>
-                    )}
+                    {tab === 'Applied' ? ` (${(selectedLead.candidates || []).length})` : ''}
                   </button>
                 ))}
               </div>
 
-              {/* Tab Content */}
               {detailTab === 'Overview' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div className="qh-info-grid">
                   {[
                     ['Customer', selectedLead.customer],
                     ['Mobile', selectedLead.mobile],
@@ -1156,30 +1132,28 @@ export default function QuickHiringManagement() {
                     ['Assigned HR', selectedLead.hr],
                     ['Lead Status', selectedLead.status],
                   ].map(([k, v]) => (
-                    <div key={k} className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">
-                        {k}
-                      </span>
-                      <strong className="text-slate-900 mt-0.5 block">{v || '—'}</strong>
+                    <div key={k} className="qh-info-box">
+                      <label>{k}</label>
+                      <strong>{v || '—'}</strong>
                     </div>
                   ))}
                 </div>
               )}
 
               {detailTab === 'Requirements' && (
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#14294b] text-white">
+                <div className="qh-table-wrap">
+                  <table className="qh-table">
+                    <thead>
                       <tr>
-                        <th className="p-3">Sr. No.</th>
-                        <th className="p-3">Service Category</th>
-                        <th className="p-3">No. of Staff</th>
-                        <th className="p-3">Staff Position</th>
-                        <th className="p-3">Salary</th>
-                        <th className="p-3">Available Facility</th>
+                        <th>Sr. No.</th>
+                        <th>Service Category</th>
+                        <th>No. of Staff</th>
+                        <th>Staff Position</th>
+                        <th>Salary</th>
+                        <th>Available Facility</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {(selectedLead.requirements?.length
                         ? selectedLead.requirements
                         : selectedLead.category.split(',').map((role) => ({
@@ -1191,12 +1165,16 @@ export default function QuickHiringManagement() {
                           }))
                       ).map((r, i) => (
                         <tr key={i}>
-                          <td className="p-3">{i + 1}</td>
-                          <td className="p-3 font-bold">{r.serviceCategory}</td>
-                          <td className="p-3">{r.staffCount}</td>
-                          <td className="p-3 font-bold">{r.staffPosition}</td>
-                          <td className="p-3">{r.salary}</td>
-                          <td className="p-3">{r.facility}</td>
+                          <td>{i + 1}</td>
+                          <td>
+                            <strong>{r.serviceCategory}</strong>
+                          </td>
+                          <td>{r.staffCount}</td>
+                          <td>
+                            <strong>{r.staffPosition}</strong>
+                          </td>
+                          <td>{r.salary}</td>
+                          <td>{r.facility}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1205,7 +1183,7 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Package' && (
-                <div className="space-y-3 text-xs">
+                <div>
                   {[
                     ['Multiple Profile Shortlisting', 499],
                     ['Interview & Trials Coordination', 999],
@@ -1213,32 +1191,27 @@ export default function QuickHiringManagement() {
                     ['Replacement Support', 499],
                     ['Zomocook Support Duration', 999],
                   ].map(([lbl, unit]) => (
-                    <div
-                      key={lbl}
-                      className="flex justify-between py-2 border-b border-slate-100"
-                    >
+                    <div key={lbl} className="qh-task">
                       <span>
                         {lbl} × {selectedLead.staff} Staff
                       </span>
                       <strong>{money(Number(unit) * selectedLead.staff)}</strong>
                     </div>
                   ))}
-                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
-                    <strong className="text-emerald-900">
-                      Final Service Charge (Including GST)
-                    </strong>
-                    <strong className="text-lg text-emerald-700">{money(selectedLead.total)}</strong>
+                  <div className="qh-pkg-total">
+                    <span>Final Service Charge (Including GST)</span>
+                    <strong>{money(selectedLead.total)}</strong>
                   </div>
-                  <div className="flex gap-2">
+                  <div style={{ marginTop: 14 }}>
                     <button
                       type="button"
+                      className="qh-btn success"
                       onClick={() =>
                         updateLead(selectedLead.id, () => ({
                           status: 'Package Paid',
                           payment: 'Paid',
                         }))
                       }
-                      className="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer"
                     >
                       Mark Package Paid
                     </button>
@@ -1247,25 +1220,23 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Applied' && (
-                <div className="space-y-3">
+                <div>
                   {(selectedLead.candidates || []).map((c, idx) => (
-                    <div
-                      key={c.id}
-                      className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3"
-                    >
-                      <div className="text-xs">
-                        <strong className="text-slate-900 text-sm">
+                    <div key={c.id} className="qh-cand-card">
+                      <div>
+                        <strong style={{ display: 'block', marginBottom: 3 }}>
                           {c.name} · {c.role}
                         </strong>
-                        <p className="text-slate-500 mt-0.5">
+                        <span style={{ fontSize: 12, color: '#7b89a7' }}>
                           {c.experience} · {c.skills} · Expected {c.salary}
-                        </p>
+                        </span>
                       </div>
                       {c.status === 'Shortlisted' ? (
                         <StatusBadge value="Shortlisted" />
                       ) : (
                         <button
                           type="button"
+                          className="qh-btn primary small"
                           onClick={() =>
                             updateLead(selectedLead.id, (l) => ({
                               candidates: (l.candidates || []).map((cand, i) =>
@@ -1275,7 +1246,6 @@ export default function QuickHiringManagement() {
                               status: 'Shortlisting',
                             }))
                           }
-                          className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
                         >
                           Shortlist Candidate
                         </button>
@@ -1284,8 +1254,8 @@ export default function QuickHiringManagement() {
                   ))}
                   <button
                     type="button"
+                    className="qh-btn primary"
                     onClick={() => setProfileModalLeadId(selectedLead.id)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
                   >
                     ＋ Add / Share Candidate Profile
                   </button>
@@ -1293,27 +1263,27 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Shortlisting' && (
-                <div className="space-y-3 text-xs">
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="p-3 rounded-xl bg-slate-50">
-                      <span className="text-slate-400 block">Profiles Shared</span>
-                      <strong className="text-base">{selectedLead.profiles}</strong>
+                <div>
+                  <div className="qh-info-grid" style={{ marginBottom: 14 }}>
+                    <div className="qh-info-box">
+                      <label>Profiles Shared</label>
+                      <strong>{selectedLead.profiles}</strong>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50">
-                      <span className="text-slate-400 block">Shortlisted</span>
-                      <strong className="text-base">{selectedLead.shortlisted}</strong>
+                    <div className="qh-info-box">
+                      <label>Shortlisted</label>
+                      <strong>{selectedLead.shortlisted}</strong>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50">
-                      <span className="text-slate-400 block">Pending</span>
-                      <strong className="text-base">
+                    <div className="qh-info-box">
+                      <label>Pending</label>
+                      <strong>
                         {Math.max(0, selectedLead.profiles - selectedLead.shortlisted)}
                       </strong>
                     </div>
                   </div>
                   <button
                     type="button"
+                    className="qh-btn primary"
                     onClick={() => setProfileModalLeadId(selectedLead.id)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
                   >
                     ＋ Share Candidate Profile
                   </button>
@@ -1321,20 +1291,15 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Documents' && (
-                <div className="space-y-3 text-xs">
-                  <p className="text-slate-500">
-                    Upload candidate documents and toggle Customer Dashboard visibility.
-                  </p>
+                <div>
                   {DOC_NAMES.map((doc) => {
                     const key = doc.replace(/[^a-z0-9]/gi, '_');
                     const saved = selectedLead.documentsFiles?.[key] || {};
                     return (
-                      <div
-                        key={key}
-                        className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center py-2.5 border-b border-slate-100"
-                      >
-                        <strong className="text-slate-800">{doc}</strong>
+                      <div key={key} className="qh-doc-row">
+                        <strong>{doc}</strong>
                         <select
+                          className="qh-select"
                           value={saved.status || 'Pending'}
                           onChange={(e) =>
                             updateLead(selectedLead.id, (l) => ({
@@ -1345,7 +1310,6 @@ export default function QuickHiringManagement() {
                               },
                             }))
                           }
-                          className="border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"
                         >
                           {['Pending', 'Uploaded', 'Under Review', 'Verified', 'Rejected'].map(
                             (st) => (
@@ -1353,7 +1317,7 @@ export default function QuickHiringManagement() {
                             )
                           )}
                         </select>
-                        <label className="flex items-center gap-2 text-slate-600">
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <input
                             type="checkbox"
                             checked={saved.customerVisible !== false}
@@ -1375,23 +1339,23 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Trial' && (
-                <div className="space-y-3 text-xs">
-                  <p>
+                <div>
+                  <p style={{ fontSize: 13 }}>
                     Trial Count: <strong>{selectedLead.trials}</strong> · Date:{' '}
                     <strong>{selectedLead.trialDate || 'Not scheduled'}</strong>
                   </p>
-                  <div className="flex gap-2">
+                  <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                     <button
                       type="button"
+                      className="qh-btn primary"
                       onClick={() => setTrialModalLeadId(selectedLead.id)}
-                      className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
                     >
                       ＋ Schedule Interview / Trial
                     </button>
                     <button
                       type="button"
+                      className="qh-btn success"
                       onClick={() => updateLead(selectedLead.id, () => ({ status: 'Selected' }))}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer"
                     >
                       Mark Candidate Selected
                     </button>
@@ -1400,28 +1364,31 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Hired' && (
-                <div className="space-y-3 text-xs">
-                  <p>
-                    Staff Joined: <strong>{selectedLead.joined} / {selectedLead.staff}</strong> ·
-                    Joining Date: <strong>{selectedLead.joiningDate || 'Pending'}</strong>
+                <div>
+                  <p style={{ fontSize: 13 }}>
+                    Staff Joined:{' '}
+                    <strong>
+                      {selectedLead.joined} / {selectedLead.staff}
+                    </strong>{' '}
+                    · Joining Date: <strong>{selectedLead.joiningDate || 'Pending'}</strong>
                   </p>
-                  <div className="flex gap-2">
+                  <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                     <button
                       type="button"
+                      className="qh-btn success"
                       onClick={() =>
                         updateLead(selectedLead.id, (l) => ({
                           joined: l.staff,
                           status: 'Joined',
                         }))
                       }
-                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer"
                     >
                       Mark All Joined
                     </button>
                     <button
                       type="button"
+                      className="qh-btn primary"
                       onClick={() => updateLead(selectedLead.id, () => ({ status: 'Completed' }))}
-                      className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
                     >
                       Complete Hiring
                     </button>
@@ -1430,8 +1397,8 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Replacement' && (
-                <div className="space-y-3 text-xs">
-                  <p>
+                <div>
+                  <p style={{ fontSize: 13 }}>
                     Remaining Replacements:{' '}
                     <strong>{Math.max(0, selectedLead.replacements - selectedLead.used)}</strong> of{' '}
                     <strong>{selectedLead.replacements}</strong> · Status:{' '}
@@ -1439,8 +1406,9 @@ export default function QuickHiringManagement() {
                   </p>
                   <button
                     type="button"
+                    className="qh-btn primary"
+                    style={{ marginTop: 10 }}
                     onClick={() => setReplacementModalLeadId(selectedLead.id)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
                   >
                     ＋ Create &amp; Forward Replacement Request
                   </button>
@@ -1448,15 +1416,18 @@ export default function QuickHiringManagement() {
               )}
 
               {detailTab === 'Activity' && (
-                <div className="space-y-2 text-xs text-slate-600">
-                  <div className="p-3 rounded-xl bg-slate-50">
-                    <strong>Lead Created</strong> · {selectedLead.date}
+                <div className="qh-task-list">
+                  <div className="qh-task">
+                    <span>Lead Created</span>
+                    <strong>{selectedLead.date}</strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-50">
-                    <strong>Payment Status</strong> · {selectedLead.payment}
+                  <div className="qh-task">
+                    <span>Payment Status</span>
+                    <strong>{selectedLead.payment}</strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-50">
-                    <strong>Current Stage</strong> · {selectedLead.status}
+                  <div className="qh-task">
+                    <span>Current Stage</span>
+                    <strong>{selectedLead.status}</strong>
                   </div>
                 </div>
               )}
@@ -1465,7 +1436,7 @@ export default function QuickHiringManagement() {
         </div>
       )}
 
-      {/* ================= CREATE / EDIT LEAD MODAL ================= */}
+      {/* CREATE / EDIT LEAD MODAL */}
       {leadFormModal && (
         <LeadFormModal
           initial={leadFormModal.lead}
@@ -1515,7 +1486,6 @@ export default function QuickHiringManagement() {
         />
       )}
 
-      {/* ================= ASSIGN / STATUS MODAL ================= */}
       {actionModal && (
         <SimpleActionModal
           type={actionModal.type}
@@ -1532,7 +1502,6 @@ export default function QuickHiringManagement() {
         />
       )}
 
-      {/* ================= SHARE PROFILE MODAL ================= */}
       {profileModalLeadId && (
         <ShareProfileModal
           lead={leads.find((l) => l.id === profileModalLeadId)}
@@ -1548,10 +1517,8 @@ export default function QuickHiringManagement() {
         />
       )}
 
-      {/* ================= SCHEDULE TRIAL MODAL ================= */}
       {trialModalLeadId && (
         <ScheduleTrialModal
-          lead={leads.find((l) => l.id === trialModalLeadId)}
           onClose={() => setTrialModalLeadId(null)}
           onSave={(dateStr) => {
             updateLead(trialModalLeadId, (l) => ({
@@ -1564,10 +1531,8 @@ export default function QuickHiringManagement() {
         />
       )}
 
-      {/* ================= REPLACEMENT REQUEST MODAL ================= */}
       {replacementModalLeadId && (
         <ReplacementModal
-          lead={leads.find((l) => l.id === replacementModalLeadId)}
           onClose={() => setReplacementModalLeadId(null)}
           onSave={(manager) => {
             updateLead(replacementModalLeadId, () => ({
@@ -1597,76 +1562,93 @@ function LeadFormModal({ initial, onClose, onSave }) {
   const [hr, setHr] = useState(initial?.hr || 'Neha Verma');
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center">
-          <h3 className="font-extrabold text-base text-[#14284b]">
-            {initial ? `Edit ${initial.id}` : 'Create Quick Hiring Lead'}
-          </h3>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-slate-100">
-            <X className="w-4 h-4" />
+    <div className="qh-backdrop">
+      <div className="qh-modal">
+        <div className="qh-modal-head">
+          <h3>{initial ? `Edit ${initial.id}` : 'Create Quick Hiring Lead'}</h3>
+          <button type="button" className="qh-modal-close" onClick={onClose}>
+            <X size={16} />
           </button>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Customer / Restaurant *</label>
-            <input value={customer} onChange={(e) => setCustomer(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Mobile *</label>
-            <input value={mobile} onChange={(e) => setMobile(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Service Type</label>
-            <select value={type} onChange={(e) => setType(e.target.value)} className="w-full border rounded-xl px-3 py-2">
-              <option>Domestic</option>
-              <option>Commercial</option>
-            </select>
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">City</label>
-            <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Staff Count</label>
-            <input type="number" min="1" value={staff} onChange={(e) => setStaff(Number(e.target.value))} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Positions</label>
-            <input value={category} onChange={(e) => setCategory(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Salary Range</label>
-            <input value={salary} onChange={(e) => setSalary(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Food / Stay</label>
-            <input value={food} onChange={(e) => setFood(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="font-bold text-slate-600 block mb-1">Address</label>
-            <input value={address} onChange={(e) => setAddress(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Assigned Sales</label>
-            <input value={sales} onChange={(e) => setSales(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label className="font-bold text-slate-600 block mb-1">Assigned HR</label>
-            <input value={hr} onChange={(e) => setHr(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
+        <div className="qh-modal-body">
+          <div className="qh-form-grid">
+            <div className="qh-field">
+              <label>Customer / Restaurant *</label>
+              <input value={customer} onChange={(e) => setCustomer(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Mobile *</label>
+              <input value={mobile} onChange={(e) => setMobile(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Service Type</label>
+              <select value={type} onChange={(e) => setType(e.target.value)}>
+                <option>Domestic</option>
+                <option>Commercial</option>
+              </select>
+            </div>
+            <div className="qh-field">
+              <label>City</label>
+              <input value={city} onChange={(e) => setCity(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Staff Count</label>
+              <input
+                type="number"
+                min="1"
+                value={staff}
+                onChange={(e) => setStaff(Number(e.target.value))}
+              />
+            </div>
+            <div className="qh-field">
+              <label>Positions</label>
+              <input value={category} onChange={(e) => setCategory(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Salary Range</label>
+              <input value={salary} onChange={(e) => setSalary(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Food / Stay</label>
+              <input value={food} onChange={(e) => setFood(e.target.value)} />
+            </div>
+            <div className="qh-field full">
+              <label>Address</label>
+              <input value={address} onChange={(e) => setAddress(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Assigned Sales</label>
+              <input value={sales} onChange={(e) => setSales(e.target.value)} />
+            </div>
+            <div className="qh-field">
+              <label>Assigned HR</label>
+              <input value={hr} onChange={(e) => setHr(e.target.value)} />
+            </div>
           </div>
         </div>
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border text-xs font-bold">
+        <div className="qh-modal-foot">
+          <button type="button" className="qh-btn" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
+            className="qh-btn primary"
             onClick={() => {
               if (!customer.trim() || !mobile.trim()) return;
-              onSave({ customer, mobile, type, city, staff, category, salary, food, address, sales, hr });
+              onSave({
+                customer,
+                mobile,
+                type,
+                city,
+                staff,
+                category,
+                salary,
+                food,
+                address,
+                sales,
+                hr,
+              });
             }}
-            className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
           >
             Save Lead
           </button>
@@ -1685,21 +1667,28 @@ function SimpleActionModal({ type, lead, onClose, onSave }) {
     type === 'assign' ? lead?.sales || options[0] : lead?.status || options[0]
   );
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md p-5 space-y-4">
-        <h3 className="font-extrabold text-base">
-          {type === 'assign' ? 'Assign Leads Manager' : 'Change Hiring Status'}
-        </h3>
-        <select value={val} onChange={(e) => setVal(e.target.value)} className="w-full border rounded-xl px-3 py-2.5 text-sm font-semibold">
-          {options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border text-xs font-bold">
+    <div className="qh-backdrop">
+      <div className="qh-modal" style={{ maxWidth: 420 }}>
+        <div className="qh-modal-head">
+          <h3>{type === 'assign' ? 'Assign Leads Manager' : 'Change Hiring Status'}</h3>
+          <button type="button" className="qh-modal-close" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+        <div className="qh-modal-body">
+          <div className="qh-field">
+            <select value={val} onChange={(e) => setVal(e.target.value)}>
+              {options.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="qh-modal-foot">
+          <button type="button" className="qh-btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" onClick={() => onSave(val)} className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">
+          <button type="button" className="qh-btn primary" onClick={() => onSave(val)}>
             Save
           </button>
         </div>
@@ -1716,18 +1705,43 @@ function ShareProfileModal({ lead, onClose, onSave }) {
   const [salary, setSalary] = useState('');
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 text-xs">
-        <h3 className="font-extrabold text-base">Share Candidate Profile</h3>
-        <input placeholder="Candidate Full Name *" value={name} onChange={(e) => setName(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <input placeholder="Role" value={role} onChange={(e) => setRole(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <input placeholder="Experience (e.g. 5 years)" value={experience} onChange={(e) => setExperience(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <input placeholder="Skills (e.g. North Indian, Tandoor)" value={skills} onChange={(e) => setSkills(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <input placeholder="Expected Salary (e.g. ₹22,000)" value={salary} onChange={(e) => setSalary(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border font-bold">Cancel</button>
+    <div className="qh-backdrop">
+      <div className="qh-modal" style={{ maxWidth: 460 }}>
+        <div className="qh-modal-head">
+          <h3>Share Candidate Profile</h3>
+          <button type="button" className="qh-modal-close" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+        <div className="qh-modal-body" style={{ display: 'grid', gap: 10 }}>
+          <div className="qh-field">
+            <label>Candidate Full Name *</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="qh-field">
+            <label>Role</label>
+            <input value={role} onChange={(e) => setRole(e.target.value)} />
+          </div>
+          <div className="qh-field">
+            <label>Experience (e.g. 5 years)</label>
+            <input value={experience} onChange={(e) => setExperience(e.target.value)} />
+          </div>
+          <div className="qh-field">
+            <label>Skills</label>
+            <input value={skills} onChange={(e) => setSkills(e.target.value)} />
+          </div>
+          <div className="qh-field">
+            <label>Expected Salary</label>
+            <input value={salary} onChange={(e) => setSalary(e.target.value)} />
+          </div>
+        </div>
+        <div className="qh-modal-foot">
+          <button type="button" className="qh-btn" onClick={onClose}>
+            Cancel
+          </button>
           <button
             type="button"
+            className="qh-btn primary"
             onClick={() => {
               if (!name.trim()) return;
               onSave({
@@ -1742,7 +1756,6 @@ function ShareProfileModal({ lead, onClose, onSave }) {
                 sharedDate: new Date().toLocaleDateString('en-IN'),
               });
             }}
-            className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
           >
             Save &amp; Share
           </button>
@@ -1756,14 +1769,33 @@ function ScheduleTrialModal({ onClose, onSave }) {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [time, setTime] = useState('11:00');
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-xs">
-        <h3 className="font-extrabold text-base">Schedule Interview / Trial</h3>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full border rounded-xl px-3 py-2" />
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border font-bold">Cancel</button>
-          <button type="button" onClick={() => onSave(`${date} ${time}`)} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer">
+    <div className="qh-backdrop">
+      <div className="qh-modal" style={{ maxWidth: 400 }}>
+        <div className="qh-modal-head">
+          <h3>Schedule Interview / Trial</h3>
+          <button type="button" className="qh-modal-close" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+        <div className="qh-modal-body" style={{ display: 'grid', gap: 10 }}>
+          <div className="qh-field">
+            <label>Date</label>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+          <div className="qh-field">
+            <label>Time</label>
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          </div>
+        </div>
+        <div className="qh-modal-foot">
+          <button type="button" className="qh-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="qh-btn primary"
+            onClick={() => onSave(`${date} ${time}`)}
+          >
             Save Schedule
           </button>
         </div>
@@ -1775,17 +1807,29 @@ function ScheduleTrialModal({ onClose, onSave }) {
 function ReplacementModal({ onClose, onSave }) {
   const [manager, setManager] = useState('Rohit Sharma');
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-xs">
-        <h3 className="font-extrabold text-base">Forward Replacement Request</h3>
-        <select value={manager} onChange={(e) => setManager(e.target.value)} className="w-full border rounded-xl px-3 py-2 font-semibold">
-          {['Rohit Sharma', 'Priya Singh', 'Amit Kumar', 'Neha Verma'].map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border font-bold">Cancel</button>
-          <button type="button" onClick={() => onSave(manager)} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer">
+    <div className="qh-backdrop">
+      <div className="qh-modal" style={{ maxWidth: 400 }}>
+        <div className="qh-modal-head">
+          <h3>Forward Replacement Request</h3>
+          <button type="button" className="qh-modal-close" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+        <div className="qh-modal-body">
+          <div className="qh-field">
+            <label>Select Leads Manager</label>
+            <select value={manager} onChange={(e) => setManager(e.target.value)}>
+              {['Rohit Sharma', 'Priya Singh', 'Amit Kumar', 'Neha Verma'].map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="qh-modal-foot">
+          <button type="button" className="qh-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="qh-btn primary" onClick={() => onSave(manager)}>
             Forward Request
           </button>
         </div>
