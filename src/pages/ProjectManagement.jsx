@@ -150,11 +150,22 @@ export default function ProjectManagement() {
     try {
       const res = await axios.get(`${API_BASE_URL}/projects`);
       if (res.data?.success) {
-        setProjects(Array.isArray(res.data.projects) ? res.data.projects : []);
+        const list = Array.isArray(res.data.projects) ? res.data.projects : [];
+        setProjects(list);
+        try {
+          localStorage.setItem('zomoAdminProjects', JSON.stringify(list));
+        } catch {
+          // ignore
+        }
       }
     } catch (err) {
-      console.error('Failed to fetch projects:', err);
-      Swal.fire('Error', 'Unable to load projects from server.', 'error');
+      console.warn('Projects API unavailable, using local fallback:', err?.message);
+      try {
+        const cached = localStorage.getItem('zomoAdminProjects');
+        setProjects(cached ? JSON.parse(cached) : []);
+      } catch {
+        setProjects([]);
+      }
     } finally {
       setLoading(false);
     }
