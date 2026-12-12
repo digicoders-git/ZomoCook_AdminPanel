@@ -403,6 +403,7 @@ const DailyBasisJobsList = () => {
             (j.title || '').toLowerCase().includes('party') ||
             (j.overview || '').toLowerCase().includes('party');
           if (isParty) return false;
+          if (j.bookingType === 'regular' || j.jobCategory === 'home' || j.jobCategory === 'hotel') return false;
 
           return (
             j.jobCategory === 'daily' || 
