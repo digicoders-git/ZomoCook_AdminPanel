@@ -351,21 +351,29 @@ export default function QuickHiringManagement() {
     const fetchLiveQuickHiring = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await axios.get(`${API_BASE_URL}/jobs?_t=${Date.now()}`, {
+        const res = await axios.get(`${API_BASE_URL}/jobs?limit=500&_t=${Date.now()}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         const jobs = Array.isArray(res.data?.jobs)
           ? res.data.jobs
+          : Array.isArray(res.data?.data)
+          ? res.data.data
           : Array.isArray(res.data)
           ? res.data
           : [];
 
-        const quickJobs = jobs.filter(
-          (j) =>
+        const quickJobs = jobs.filter((j) => {
+          const titleLower = String(j.title || '').toLowerCase();
+          const overviewLower = String(j.overview || '').toLowerCase();
+          const hiringLower = String(j.hiringType || '').toLowerCase();
+          return (
             j.source === 'web-quick-hiring' ||
-            String(j.hiringType || '').toLowerCase().includes('quick hiring') ||
+            hiringLower.includes('quick hiring') ||
+            titleLower.startsWith('quick hiring:') ||
+            overviewLower.includes('quick hiring') ||
             String(j.jobCode || '').startsWith('ZOMO-QH-')
-        );
+          );
+        });
 
         if (quickJobs.length > 0) {
           setLeads((prev) => {
@@ -373,15 +381,36 @@ export default function QuickHiringManagement() {
             const mapped = quickJobs
               .filter((j) => !existingIds.has(j.jobCode || j._id))
               .map((j) => {
-                const reqs = Array.isArray(j.staffRequirements) ? j.staffRequirements : [];
+                const reqs =
+                  Array.isArray(j.commercialStaffList) && j.commercialStaffList.length > 0
+                    ? j.commercialStaffList
+                    : Array.isArray(j.staffRequirements) && j.staffRequirements.length > 0
+                    ? j.staffRequirements
+                    : [];
                 const totalStaff =
                   reqs.reduce((sum, r) => sum + Number(r.count || 1), 0) ||
                   Number(j.vacancies || 1);
                 const subtotal = Number(j.pricing?.staffCharges || totalStaff * 3995);
-                const gst = Number(j.pricing?.gst || subtotal * 0.18);
+                const gst = Number(j.pricing?.gst || Math.round(subtotal * 0.18));
                 const total = Number(
                   j.pricing?.totalAmount || j.pricing?.total || subtotal + gst
                 );
+                const overviewStr = String(j.overview || '');
+                const trialsMatch = overviewStr.match(/Trials:\s*(\d+)/i);
+                const replMatch = overviewStr.match(/Replacements:\s*(\d+)/i);
+                const supportMatch = overviewStr.match(/Support:\s*(\d+)/i);
+                const custName =
+                  j.customer?.contactName ||
+                  j.customer?.name ||
+                  j.contactName ||
+                  j.outletName ||
+                  'Customer';
+                const custPhone =
+                  j.customer?.contactPhone ||
+                  j.customer?.phone ||
+                  j.contactPhone ||
+                  j.phone ||
+                  '—';
                 return {
                   id: j.jobCode || j._id,
                   backendId: j._id,
@@ -392,8 +421,8 @@ export default function QuickHiringManagement() {
                         year: 'numeric',
                       })
                     : 'Today',
-                  customer: j.contactName || j.outletName || 'Customer',
-                  mobile: j.contactPhone || j.phone || '—',
+                  customer: custName,
+                  mobile: custPhone,
                   type:
                     String(j.hiringPurpose || j.category || '')
                       .toLowerCase()
@@ -408,35 +437,48 @@ export default function QuickHiringManagement() {
                   category:
                     reqs.map((r) => r.role || r.category).filter(Boolean).join(', ') ||
                     j.jobPosition ||
+                    String(j.title || '').replace(/^Quick Hiring:\s*/i, '') ||
                     'Cook / Staff',
                   package: 'Custom Package',
                   value: subtotal,
                   gst,
                   total,
-                  payment: j.paymentStatus === 'PAID' ? 'Paid' : 'Pending',
+                  payment: String(j.paymentStatus || '').toLowerCase() === 'paid' ? 'Paid' : 'Pending',
                   status: 'New Lead',
                   sales: 'Unassigned',
                   hr: 'Unassigned',
-                  food: reqs[0]?.accommodation || 'Not specified',
-                  address: j.address || j.location || '',
+                  food: reqs[0]?.accommodation || j.foodPreference || 'Not specified',
+                  address: j.address || j.venueAddress || j.location || '',
                   salary: reqs[0]?.salary || j.salaryRange || 'Negotiable',
-                  requirements: reqs.map((r) => ({
-                    serviceCategory: r.category || j.jobCategory || 'Staff',
-                    staffPosition: r.role || 'Staff',
-                    staffCount: r.count || 1,
-                    salary: r.salary || 'Negotiable',
-                    gender: r.genderPref || 'Not specified',
-                    facility: r.accommodation || 'Not specified',
-                  })),
+                  requirements:
+                    reqs.length > 0
+                      ? reqs.map((r) => ({
+                          serviceCategory: r.category || j.jobCategory || 'Staff',
+                          staffPosition: r.role || 'Staff',
+                          staffCount: r.count || 1,
+                          salary: r.salary || 'Negotiable',
+                          gender: r.genderPref || 'Not specified',
+                          facility: r.accommodation || 'Not specified',
+                        }))
+                      : [
+                          {
+                            serviceCategory: j.jobCategory === 'home' ? 'Domestic Cook' : 'Commercial',
+                            staffPosition: j.jobPosition || 'Cook',
+                            staffCount: totalStaff,
+                            salary: j.salaryRange || 'Negotiable',
+                            gender: 'Not specified',
+                            facility: j.foodPreference || 'Not specified',
+                          },
+                        ],
                   profiles: 0,
                   shortlisted: 0,
                   docs: 0,
-                  trials: 0,
+                  trials: Number(trialsMatch?.[1] || j.selectedPlan?.trials || 0),
                   joined: 0,
-                  replacements: Number(j.selectedPlan?.replacements || 1),
+                  replacements: Number(replMatch?.[1] || j.selectedPlan?.replacements || 1),
                   used: 0,
-                  validity: Number(j.selectedPlan?.supportMonths || 1),
-                  notes: j.notes || '',
+                  validity: Number(supportMatch?.[1] || j.selectedPlan?.supportMonths || 1),
+                  notes: j.notes || overviewStr || '',
                   candidates: [],
                   documentsFiles: {},
                 };
