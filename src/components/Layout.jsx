@@ -148,25 +148,6 @@ const navCategories = [
           { name: 'Add Notification', path: '/notifications/add', permission: 'notifications:add' },
         ]
       },
-      {
-        name: 'Web Page Management', icon: Globe, path: '/web-pages', permission: 'settings:view',
-        children: [
-          { name: 'All Pages', icon: FileText, path: '/web-pages/all', permission: 'settings:view' },
-          { name: 'Add New Page', icon: Plus, path: '/web-pages/add', permission: 'settings:view' },
-          { name: 'Page Builder (Sections)', icon: Layers, path: '/web-pages/builder', permission: 'settings:view' },
-          { name: 'Menus & Navigation', icon: ListMenu, path: '/web-pages/menus', permission: 'settings:view' },
-          { name: 'Header & Footer', icon: PanelTop, path: '/web-pages/header-footer', permission: 'settings:view' },
-          { name: 'Media Library', icon: ImageIcon, path: '/web-pages/media', permission: 'settings:view' },
-          { name: 'SEO Management', icon: Globe, path: '/web-pages/seo', permission: 'settings:view' },
-          { name: 'Blog Management', icon: FileText, path: '/web-pages/blogs', permission: 'settings:view' },
-          { name: 'City Pages Management', icon: MapPin, path: '/web-pages/city-pages', permission: 'settings:view' },
-          { name: 'FAQs Management', icon: HelpCircle, path: '/web-pages/faqs', permission: 'settings:view' },
-          { name: 'Page Templates', icon: LayoutTemplate, path: '/web-pages/templates', permission: 'settings:view' },
-          { name: 'Redirects (301/308)', icon: ArrowRightLeft, path: '/web-pages/redirects', permission: 'settings:view' },
-          { name: 'Revision History', icon: History, path: '/web-pages/revisions', permission: 'settings:view' },
-          { name: 'Settings', icon: Settings, path: '/web-pages/settings', permission: 'settings:view' },
-        ]
-      },
     ]
   },
   {
