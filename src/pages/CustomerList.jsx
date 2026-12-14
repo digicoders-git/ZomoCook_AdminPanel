@@ -58,6 +58,7 @@ const CustomerList = () => {
   // Filter states
   const [showFilters, setShowFilters] = useState(true);
   const [filters, setFilters] = useState({
+    source: '',
     leadType: '',
     subscription: '',
     leadStatus: '',
@@ -66,6 +67,15 @@ const CustomerList = () => {
     dateFrom: '',
     dateTo: ''
   });
+
+  const getCustomerSource = (c) => {
+    const raw = String(c?.source || c?.latestActivity?.source || '').trim().toLowerCase();
+    if (raw.includes('web')) return 'Web';
+    if (raw.includes('admin')) return 'Admin';
+    if (raw.includes('app')) return 'App';
+    if (c?.creatorModel === 'Admin') return 'Admin';
+    return 'App';
+  };
 
   const fetchCustomers = async () => {
     try {
@@ -160,6 +170,7 @@ const CustomerList = () => {
 
   const resetFilters = () => {
     setFilters({
+      source: '',
       leadType: '',
       subscription: '',
       leadStatus: '',
@@ -190,6 +201,7 @@ const CustomerList = () => {
       (customer.email || '').toLowerCase().includes(search.toLowerCase()) ||
       (customer.contactPhone || '').includes(search);
 
+    const matchesSource = !filters.source || getCustomerSource(customer).toLowerCase() === filters.source.toLowerCase();
     const matchesLeadType = !filters.leadType || (customer.leadType || (customer.activePackage ? 'Paid' : 'Unpaid')).toLowerCase() === filters.leadType.toLowerCase();
     
     const matchesSubscription = !filters.subscription || (
@@ -216,7 +228,7 @@ const CustomerList = () => {
       if (custDate > toDate) matchesDate = false;
     }
 
-    return matchesSearch && matchesLeadType && matchesSubscription && matchesLeadStatus && matchesCustomerStatus && matchesSalesperson && matchesDate;
+    return matchesSearch && matchesSource && matchesLeadType && matchesSubscription && matchesLeadStatus && matchesCustomerStatus && matchesSalesperson && matchesDate;
   });
 
   const totalPages = Math.ceil(filteredCustomers.length / parseInt(entries)) || 1;
@@ -461,7 +473,25 @@ const CustomerList = () => {
                 </Text>
               </HStack>
 
-              <SimpleGrid columns={{ base: 1, sm: 2, md: 4, lg: 7 }} gap="3" alignItems="flex-end">
+              <SimpleGrid columns={{ base: 1, sm: 2, md: 4, lg: 8 }} gap="3" alignItems="flex-end">
+                <Box>
+                  <FormLabel fontSize="xs" fontWeight="700" color="#475569" mb="1.5">Source</FormLabel>
+                  <Select
+                    size="sm"
+                    h="38px"
+                    borderRadius="lg"
+                    bg="#f8faff"
+                    border="1.5px solid #dde6f5"
+                    value={filters.source}
+                    onChange={(e) => handleFilterChange('source', e.target.value)}
+                  >
+                    <option value="">All</option>
+                    <option value="Web">Web</option>
+                    <option value="App">App</option>
+                    <option value="Admin">Admin</option>
+                  </Select>
+                </Box>
+
                 <Box>
                   <FormLabel fontSize="xs" fontWeight="700" color="#475569" mb="1.5">Lead Type</FormLabel>
                   <Select
@@ -636,7 +666,7 @@ const CustomerList = () => {
               <Table variant="simple" size="sm" minW="1050px">
                 <Thead {...tableHeadStyle}>
                   <Tr>
-                    {['SR.NO.', 'PROFILE IMAGE', 'CUSTOMER/CLIENT DETAILS', 'LEAD TYPE', 'SUBSCRIPTION', 'LEAD STATUS', 'CUSTOMER STATUS', 'LATEST ACTIVITY', 'STATUS', 'ACTION'].map(h => (
+                    {['SR.NO.', 'PROFILE IMAGE', 'CUSTOMER/CLIENT DETAILS', 'SOURCE', 'LEAD TYPE', 'SUBSCRIPTION', 'LEAD STATUS', 'CUSTOMER STATUS', 'LATEST ACTIVITY', 'STATUS', 'ACTION'].map(h => (
                       <Th key={h} {...thStyle} fontSize="11px" letterSpacing="0.5px" whiteSpace="nowrap">{h}</Th>
                     ))}
                   </Tr>
@@ -670,6 +700,31 @@ const CustomerList = () => {
                               <Text fontSize="xs" color="#334155">{row.email || 'N/A'}</Text>
                             </HStack>
                           </VStack>
+                        </Td>
+                        <Td py="4" minW="95px">
+                          {(() => {
+                            const src = getCustomerSource(row);
+                            const badgeStyle =
+                              src === 'Web'
+                                ? { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' }
+                                : src === 'Admin'
+                                ? { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' }
+                                : { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
+                            return (
+                              <Badge
+                                px="2.5"
+                                py="1"
+                                borderRadius="full"
+                                fontSize="xs"
+                                fontWeight="700"
+                                bg={badgeStyle.bg}
+                                color={badgeStyle.color}
+                                border={`1px solid ${badgeStyle.border}`}
+                              >
+                                {src}
+                              </Badge>
+                            );
+                          })()}
                         </Td>
                         <Td py="4" minW="110px">
                           <Badge
