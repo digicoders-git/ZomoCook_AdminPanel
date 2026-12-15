@@ -431,12 +431,29 @@ export default function QuickHiringManagement() {
                   j.pricing?.subtotal || Math.max(0, Number((total - gst).toFixed(2)))
                 );
                 const discountAmount = Math.max(0, Number((subtotal - netAfterDiscount).toFixed(2)));
-                const advanceAmount = Number(
-                  j.pricing?.advance || j.pricing?.advancePayable || j.pricing?.advanceAmount || 0
+                const is50PlanFromNotes = /50%\s*Advance/i.test(overviewStr);
+                const advFromNotesMatch = overviewStr.match(/50%\s*Advance\s*\([^0-9]*([\d,]+(?:\.\d+)?)\)/i);
+                const remFromNotesMatch = overviewStr.match(/(?:50%\s*Post-Joining|Remaining[^:]*)\s*\([^0-9]*([\d,]+(?:\.\d+)?)\)/i);
+                const rawAdv = Number(
+                  j.pricing?.advance || j.pricing?.advancePayable || j.pricing?.advanceAmount || j.advanceAmount || 0
                 );
-                const duePayAmount = Number(
-                  j.pricing?.duePay ?? j.pricing?.dueAmount ?? Math.max(0, Number((total - advanceAmount).toFixed(2)))
-                );
+                let advanceAmount = rawAdv;
+                let duePayAmount = Number(j.pricing?.duePay || j.pricing?.dueAmount || 0);
+                if (rawAdv > 0 && rawAdv < total - 1) {
+                  advanceAmount = rawAdv;
+                  duePayAmount = Math.max(0, Number((total - rawAdv).toFixed(2)));
+                } else if (is50PlanFromNotes) {
+                  advanceAmount = advFromNotesMatch
+                    ? Number(advFromNotesMatch[1].replace(/,/g, ''))
+                    : Number((total * 0.5).toFixed(2));
+                  duePayAmount = remFromNotesMatch
+                    ? Number(remFromNotesMatch[1].replace(/,/g, ''))
+                    : Math.max(0, Number((total - advanceAmount).toFixed(2)));
+                } else if (advanceAmount === 0 && duePayAmount === 0) {
+                  duePayAmount = 0;
+                } else {
+                  duePayAmount = Math.max(0, Number((total - advanceAmount).toFixed(2)));
+                }
                 const custName =
                   j.customer?.contactName ||
                   j.customer?.name ||
