@@ -538,12 +538,12 @@ const CustomerDashboard = () => {
     const custId = customer?._id?.toString() || id;
     const adminCreatorId = (customer?.creatorModel === 'Admin' && customer?.createdBy) ? customer.createdBy.toString() : null;
 
-    // Filter jobs strictly belonging to this customer
+    // Filter jobs belonging to this customer or their linked app user (only exclude Admin-created jobs for other customers)
     const validJobs = rawJobs.filter(j => {
       const jCust = (j.customer?._id || j.customer)?.toString();
       if (jCust === custId) return true;
       if (adminCreatorId && j.createdBy?.toString() === adminCreatorId && jCust !== custId) return false;
-      return jCust === custId;
+      return true;
     });
 
     const validJobIds = new Set(validJobs.map(j => j._id?.toString()));
@@ -561,7 +561,7 @@ const CustomerDashboard = () => {
       const tJob = (t.relatedJob?._id || t.relatedJob)?.toString();
       if (tJob && validJobIds.has(tJob)) return true;
       if (adminCreatorId && t.user?.toString() === adminCreatorId) return false;
-      return false;
+      return true;
     });
 
     // Filter bookings strictly for valid jobs
