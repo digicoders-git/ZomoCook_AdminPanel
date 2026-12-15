@@ -59,6 +59,7 @@ import WebPageManagement from './pages/WebPageManagement';
 import WebPageBuilder from './pages/WebPageBuilder';
 import ProjectManagement from './pages/ProjectManagement';
 import QuickHiringManagement from './pages/QuickHiringManagement';
+import PopupManagement from './pages/PopupManagement';
 
 // ─── Helper: Get current logged-in user's data ──────────────────────────────
 const getAdminData = () => {
@@ -506,6 +507,17 @@ function App() {
         <Route path="/banners" element={
           <PermissionRoute permission="banner_management:view">
             <Layout><BannerList /></Layout>
+          </PermissionRoute>
+        } />
+        <Route path="/popups" element={<Navigate to="/popups/manage" replace />} />
+        <Route path="/popups/create" element={
+          <PermissionRoute permission="banner_management:view">
+            <Layout><PopupManagement /></Layout>
+          </PermissionRoute>
+        } />
+        <Route path="/popups/manage" element={
+          <PermissionRoute permission="banner_management:view">
+            <Layout><PopupManagement /></Layout>
           </PermissionRoute>
         } />
 

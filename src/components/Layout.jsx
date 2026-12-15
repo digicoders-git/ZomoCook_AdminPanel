@@ -140,6 +140,13 @@ const navCategories = [
   {
     category: 'MARKETING',
     items: [
+      {
+        name: 'Popup Management', icon: Layers, path: '/popups', permission: 'banner_management:view',
+        children: [
+          { name: 'Create Popup', path: '/popups/create', permission: 'banner_management:view' },
+          { name: 'Manage Popups', path: '/popups/manage', permission: 'banner_management:view' },
+        ]
+      },
       { name: 'Banners', icon: ImageIcon, path: '/banners', permission: 'banner_management:view' },
       {
         name: 'Notifications', icon: Bell, path: '/notifications', permission: 'notifications:view',
