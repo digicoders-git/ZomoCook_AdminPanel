@@ -14,7 +14,7 @@ import {
   useToast,
 } from '@chakra-ui/react';
 import { Eye, Plus, Edit2, Pause, Play, Copy, Trash2, X } from 'lucide-react';
-import { API_BASE_URL } from '../utils/apiConfig';
+import API_BASE_URL from '../apiConfig';
 
 const EMPTY_FORM = {
   name: '',
