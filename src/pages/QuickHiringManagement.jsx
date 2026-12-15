@@ -321,6 +321,7 @@ export default function QuickHiringManagement() {
   const [profileModalLeadId, setProfileModalLeadId] = useState(null);
   const [trialModalLeadId, setTrialModalLeadId] = useState(null);
   const [replacementModalLeadId, setReplacementModalLeadId] = useState(null);
+  const [leadManagers, setLeadManagers] = useState([]);
 
   const [pkgRules, setPkgRules] = useState({
     shortlisting: 499,
@@ -350,7 +351,7 @@ export default function QuickHiringManagement() {
   useEffect(() => {
     const fetchLiveQuickHiring = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
         const res = await axios.get(`${API_BASE_URL}/jobs?limit=500&_t=${Date.now()}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
@@ -463,7 +464,7 @@ export default function QuickHiringManagement() {
                   total,
                   payment: String(j.paymentStatus || '').toLowerCase() === 'paid' ? 'Paid' : 'Pending',
                   status: 'New Lead',
-                  sales: 'Unassigned',
+                  sales: j.leadManager || 'Unassigned',
                   hr: 'Unassigned',
                   food: reqs[0]?.facilities || reqs[0]?.accommodation || j.foodPreference || 'Not specified',
                   address: j.address || j.venueAddress || j.location || '',
@@ -508,7 +509,27 @@ export default function QuickHiringManagement() {
         // ignore if offline
       }
     };
+    const fetchManagers = async () => {
+      try {
+        const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
+        const res = await axios.get(`${API_BASE_URL}/admin/users?limit=1000`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const list = res.data?.users || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+        const names = list
+          .map((u) => {
+            const name = u.name || u.fullName || u.username || u.email;
+            const role = u.role?.name || u.roleName || (typeof u.role === 'string' ? u.role : '');
+            return name ? (role ? `${name} (${role})` : name) : '';
+          })
+          .filter(Boolean);
+        setLeadManagers([...new Set(names)]);
+      } catch {
+        // ignore if offline
+      }
+    };
     fetchLiveQuickHiring();
+    fetchManagers();
   }, []);
 
   const selectedLead = useMemo(
@@ -1562,10 +1583,24 @@ export default function QuickHiringManagement() {
         <SimpleActionModal
           type={actionModal.type}
           lead={leads.find((l) => l.id === actionModal.leadId)}
+          managerOptions={leadManagers}
           onClose={() => setActionModal(null)}
-          onSave={(val) => {
+          onSave={async (val) => {
             if (actionModal.type === 'assign') {
+              const targetLead = leads.find((l) => l.id === actionModal.leadId);
               updateLead(actionModal.leadId, () => ({ sales: val }));
+              if (targetLead?.backendId) {
+                try {
+                  const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
+                  await axios.put(
+                    `${API_BASE_URL}/jobs/${targetLead.backendId}`,
+                    { leadManager: val },
+                    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+                  );
+                } catch (err) {
+                  console.error('Failed to assign lead manager:', err);
+                }
+              }
             } else {
               updateLead(actionModal.leadId, () => ({ status: val }));
             }
@@ -1605,6 +1640,7 @@ export default function QuickHiringManagement() {
 
       {replacementModalLeadId && (
         <ReplacementModal
+          managerOptions={leadManagers}
           onClose={() => setReplacementModalLeadId(null)}
           onSave={(manager) => {
             updateLead(replacementModalLeadId, () => ({
@@ -1730,13 +1766,13 @@ function LeadFormModal({ initial, onClose, onSave }) {
   );
 }
 
-function SimpleActionModal({ type, lead, onClose, onSave }) {
+function SimpleActionModal({ type, lead, managerOptions = [], onClose, onSave }) {
   const options =
     type === 'assign'
-      ? ['Rohit Sharma', 'Priya Singh', 'Amit Kumar', 'Neha Verma']
+      ? (managerOptions.length > 0 ? managerOptions : ['Unassigned'])
       : [...STAGES, 'On Hold', 'Cancelled'];
   const [val, setVal] = useState(
-    type === 'assign' ? lead?.sales || options[0] : lead?.status || options[0]
+    type === 'assign' ? (lead?.sales && options.includes(lead.sales) ? lead.sales : options[0]) : lead?.status || options[0]
   );
   return (
     <div className="qh-backdrop">
@@ -1876,8 +1912,9 @@ function ScheduleTrialModal({ onClose, onSave }) {
   );
 }
 
-function ReplacementModal({ onClose, onSave }) {
-  const [manager, setManager] = useState('Rohit Sharma');
+function ReplacementModal({ managerOptions = [], onClose, onSave }) {
+  const opts = managerOptions.length > 0 ? managerOptions : ['Unassigned'];
+  const [manager, setManager] = useState(opts[0]);
   return (
     <div className="qh-backdrop">
       <div className="qh-modal" style={{ maxWidth: 400 }}>
@@ -1891,8 +1928,8 @@ function ReplacementModal({ onClose, onSave }) {
           <div className="qh-field">
             <label>Select Leads Manager</label>
             <select value={manager} onChange={(e) => setManager(e.target.value)}>
-              {['Rohit Sharma', 'Priya Singh', 'Amit Kumar', 'Neha Verma'].map((m) => (
-                <option key={m}>{m}</option>
+              {opts.map((m) => (
+                <option key={m} value={m}>{m}</option>
               ))}
             </select>
           </div>
