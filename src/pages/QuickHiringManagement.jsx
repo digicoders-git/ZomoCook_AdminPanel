@@ -22,6 +22,7 @@ import {
   Settings as SettingsIcon,
   CheckCircle2,
   Package,
+  Wallet,
 } from 'lucide-react';
 import API_BASE_URL from '../apiConfig';
 import './QuickHiringManagement.css';
@@ -409,15 +410,33 @@ export default function QuickHiringManagement() {
                 const totalStaff =
                   reqs.reduce((sum, r) => sum + Number(r.count || r.noOfStaff || r.vacancies || 1), 0) ||
                   Number(j.vacancies || 1);
-                const subtotal = Number(j.pricing?.staffCharges || totalStaff * 3995);
-                const gst = Number(j.pricing?.gst || Math.round(subtotal * 0.18));
-                const total = Number(
-                  j.pricing?.totalAmount || j.pricing?.total || subtotal + gst
-                );
-                const overviewStr = String(j.overview || '');
+                const overviewStr = String(j.overview || j.notes || '');
                 const trialsMatch = overviewStr.match(/Trials:\s*(\d+)/i);
                 const replMatch = overviewStr.match(/Replacements:\s*(\d+)/i);
                 const supportMatch = overviewStr.match(/Support:\s*(\d+)/i);
+                const paymentPlanMatch = overviewStr.match(/Payment\s*Plan:\s*([^|]+)/i);
+                const trialsCount = Number(trialsMatch?.[1] ?? j.selectedPlan?.trials ?? 1);
+                const replacementsCount = Number(replMatch?.[1] ?? j.selectedPlan?.replacements ?? 1);
+                const supportMonths = Number(supportMatch?.[1] ?? j.selectedPlan?.supportMonths ?? 1);
+                const baseComputedSubtotal =
+                  totalStaff * (499 + trialsCount * 999 + 999 + replacementsCount * 499 + supportMonths * 999);
+                const subtotal = Number(j.pricing?.staffCharges || baseComputedSubtotal);
+                const total = Number(
+                  j.pricing?.totalAmount || j.pricing?.total || Math.round(subtotal * 1.18 * 100) / 100
+                );
+                const gst = Number(
+                  j.pricing?.gst || Math.max(0, Math.round((total - total / 1.18) * 100) / 100)
+                );
+                const netAfterDiscount = Number(
+                  j.pricing?.subtotal || Math.max(0, Number((total - gst).toFixed(2)))
+                );
+                const discountAmount = Math.max(0, Number((subtotal - netAfterDiscount).toFixed(2)));
+                const advanceAmount = Number(
+                  j.pricing?.advance || j.pricing?.advancePayable || j.pricing?.advanceAmount || 0
+                );
+                const duePayAmount = Number(
+                  j.pricing?.duePay ?? j.pricing?.dueAmount ?? Math.max(0, Number((total - advanceAmount).toFixed(2)))
+                );
                 const custName =
                   j.customer?.contactName ||
                   j.customer?.name ||
@@ -460,8 +479,17 @@ export default function QuickHiringManagement() {
                     'Cook / Staff',
                   package: 'Custom Package',
                   value: subtotal,
+                  netAfterDiscount,
+                  discountAmount,
                   gst,
                   total,
+                  advanceAmount,
+                  duePayAmount,
+                  paymentPlanText: paymentPlanMatch
+                    ? paymentPlanMatch[1].trim()
+                    : duePayAmount > 0
+                      ? '50% Advance Payment'
+                      : '100% Full Payment',
                   payment: String(j.paymentStatus || '').toLowerCase() === 'paid' ? 'Paid' : 'Pending',
                   status: 'New Lead',
                   sales: j.leadManager || 'Unassigned',
@@ -492,11 +520,11 @@ export default function QuickHiringManagement() {
                   profiles: 0,
                   shortlisted: 0,
                   docs: 0,
-                  trials: Number(trialsMatch?.[1] || j.selectedPlan?.trials || 0),
+                  trials: trialsCount,
                   joined: 0,
-                  replacements: Number(replMatch?.[1] || j.selectedPlan?.replacements || 1),
+                  replacements: replacementsCount,
                   used: 0,
-                  validity: Number(supportMatch?.[1] || j.selectedPlan?.supportMonths || 1),
+                  validity: supportMonths,
                   notes: j.notes || overviewStr || '',
                   candidates: [],
                   documentsFiles: {},
@@ -1275,42 +1303,128 @@ export default function QuickHiringManagement() {
                 </div>
               )}
 
-              {detailTab === 'Package' && (
-                <div>
-                  {[
-                    ['Multiple Profile Shortlisting', 499],
-                    ['Interview & Trials Coordination', 999],
-                    ['Document Verification', 999],
-                    ['Replacement Support', 499],
-                    ['Zomocook Support Duration', 999],
-                  ].map(([lbl, unit]) => (
-                    <div key={lbl} className="qh-task">
-                      <span>
-                        {lbl} × {selectedLead.staff} Staff
-                      </span>
-                      <strong>{money(Number(unit) * selectedLead.staff)}</strong>
+              {detailTab === 'Package' && (() => {
+                const trialsQty = Math.max(1, Number(selectedLead.trials ?? 1));
+                const replQty = Math.max(1, Number(selectedLead.replacements ?? 1));
+                const supportQty = Math.max(1, Number(selectedLead.validity ?? 1));
+                const staffCount = Math.max(1, Number(selectedLead.staff || 1));
+                const lineItems = [
+                  ['Multiple Profile Shortlisting', 499, 1, '1 Time'],
+                  ['Interview & Trials Coordination', 999, trialsQty, `${trialsQty} Time`],
+                  ['Document Verification', 999, 1, '1 Time'],
+                  ['Replacement Support', 499, replQty, `${replQty} Time`],
+                  ['Zomocook Support Duration', 999, supportQty, `${supportQty} Month`],
+                ];
+                const rawSubtotal = Number(
+                  selectedLead.value ||
+                    lineItems.reduce((acc, [, unit, qty]) => acc + unit * staffCount * qty, 0)
+                );
+                const finalTotal = Number(
+                  selectedLead.total || Math.round(rawSubtotal * 1.18 * 100) / 100
+                );
+                const gstAmt = Number(
+                  selectedLead.gst || Math.max(0, Number((finalTotal - finalTotal / 1.18).toFixed(2)))
+                );
+                const netSubTotal = Number(
+                  selectedLead.netAfterDiscount ?? Math.max(0, Number((finalTotal - gstAmt).toFixed(2)))
+                );
+                const discountAmt = Number(
+                  selectedLead.discountAmount ?? Math.max(0, Number((rawSubtotal - netSubTotal).toFixed(2)))
+                );
+                const discountPct =
+                  rawSubtotal > 0 && discountAmt > 0 ? Math.round((discountAmt / rawSubtotal) * 100) : 0;
+                const advAmt = Number(selectedLead.advanceAmount || 0);
+                const remAmt = Number(
+                  selectedLead.duePayAmount ?? Math.max(0, Number((finalTotal - advAmt).toFixed(2)))
+                );
+                const isSplitPayment = remAmt > 0 && advAmt > 0;
+
+                return (
+                  <div>
+                    {lineItems.map(([lbl, unit, qty, badge]) => (
+                      <div key={lbl} className="qh-task">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {lbl} × {staffCount} Staff ×
+                          <span className="qh-pkg-pill">{badge}</span>
+                        </span>
+                        <strong>{money(Number(unit) * staffCount * qty)}</strong>
+                      </div>
+                    ))}
+
+                    <div className="qh-pkg-breakdown">
+                      <div className="qh-pkg-row">
+                        <span>Service Charge (Before GST)</span>
+                        <strong>{money(rawSubtotal)}</strong>
+                      </div>
+                      {discountAmt > 0 && (
+                        <div className="qh-pkg-row discount">
+                          <span>Discount ({discountPct}%)</span>
+                          <strong>− {money(discountAmt)}</strong>
+                        </div>
+                      )}
+                      <div className="qh-pkg-row">
+                        <span>Sub Total (After Discount)</span>
+                        <strong>{money(netSubTotal)}</strong>
+                      </div>
+                      <div className="qh-pkg-row">
+                        <span>GST (18%)</span>
+                        <strong>+ {money(gstAmt)}</strong>
+                      </div>
+                      <div className="qh-pkg-total" style={{ marginTop: 8, borderRadius: '0 0 10px 10px' }}>
+                        <span>Final Service Charge (Including GST)</span>
+                        <strong>{money(finalTotal)}</strong>
+                      </div>
                     </div>
-                  ))}
-                  <div className="qh-pkg-total">
-                    <span>Final Service Charge (Including GST)</span>
-                    <strong>{money(selectedLead.total)}</strong>
+
+                    <div className="qh-pkg-terms">
+                      <div className="qh-pkg-terms-title">
+                        <Wallet size={17} />
+                        <span>Payment Terms</span>
+                      </div>
+                      <div className="qh-pkg-terms-items">
+                        {isSplitPayment ? (
+                          <>
+                            <span className="qh-pkg-term-item">
+                              <CheckCircle2 size={15} color="#16a34a" />
+                              50% Advance Payment: <strong>{money(advAmt)}</strong>
+                            </span>
+                            <span className="qh-pkg-term-item">
+                              <CheckCircle2 size={15} color="#16a34a" />
+                              Remaining Payment After Joining: <strong>{money(remAmt)}</strong>
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="qh-pkg-term-item">
+                              <CheckCircle2 size={15} color="#16a34a" />
+                              100% Full Payment: <strong>{money(advAmt || finalTotal)}</strong>
+                            </span>
+                            <span className="qh-pkg-term-item">
+                              <CheckCircle2 size={15} color="#16a34a" />
+                              Remaining Payment After Joining: <strong>₹0</strong>
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: 14 }}>
+                      <button
+                        type="button"
+                        className="qh-btn success"
+                        onClick={() =>
+                          updateLead(selectedLead.id, () => ({
+                            status: 'Package Paid',
+                            payment: 'Paid',
+                          }))
+                        }
+                      >
+                        Mark Package Paid
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ marginTop: 14 }}>
-                    <button
-                      type="button"
-                      className="qh-btn success"
-                      onClick={() =>
-                        updateLead(selectedLead.id, () => ({
-                          status: 'Package Paid',
-                          payment: 'Paid',
-                        }))
-                      }
-                    >
-                      Mark Package Paid
-                    </button>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {detailTab === 'Applied' && (
                 <div>
