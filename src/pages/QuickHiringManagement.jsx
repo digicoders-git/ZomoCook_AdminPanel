@@ -662,8 +662,30 @@ export default function QuickHiringManagement() {
       confirmButtonText: 'Yes, Delete',
     });
     if (res.isConfirmed) {
+      if (lead.backendId) {
+        try {
+          const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
+          await axios.delete(`${API_BASE_URL}/jobs/${lead.backendId}`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+        } catch (err) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Delete failed',
+            text: err?.response?.data?.message || err.message || 'Could not delete lead from server.',
+          });
+          return;
+        }
+      }
       setLeads((prev) => prev.filter((x) => x.id !== lead.id));
       if (selectedLeadId === lead.id) setSelectedLeadId(null);
+      Swal.fire({
+        icon: 'success',
+        title: 'Deleted',
+        text: `${lead.id} permanently deleted.`,
+        timer: 1400,
+        showConfirmButton: false,
+      });
     }
   };
 
