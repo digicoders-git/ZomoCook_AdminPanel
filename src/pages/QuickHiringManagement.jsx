@@ -381,14 +381,32 @@ export default function QuickHiringManagement() {
             const mapped = quickJobs
               .filter((j) => !existingIds.has(j.jobCode || j._id))
               .map((j) => {
-                const reqs =
+                let reqs =
                   Array.isArray(j.commercialStaffList) && j.commercialStaffList.length > 0
                     ? j.commercialStaffList
                     : Array.isArray(j.staffRequirements) && j.staffRequirements.length > 0
                     ? j.staffRequirements
                     : [];
+
+                // Fallback: parse multiple staff items from title/notes ("Quick Hiring: Role1 × 2, Role2 × 1")
+                if (reqs.length === 0) {
+                  const rawTitleRoles = String(j.title || '').replace(/^Quick Hiring:\s*/i, '').trim();
+                  if (rawTitleRoles && rawTitleRoles.includes('×')) {
+                    reqs = rawTitleRoles.split(',').map((part) => {
+                      const m = part.trim().match(/^(.+?)\s*×\s*(\d+)$/);
+                      return {
+                        category: j.jobCategory === 'home' ? 'Domestic Cook' : 'Commercial',
+                        role: m ? m[1].trim() : part.trim(),
+                        count: m ? Number(m[2]) : 1,
+                        salary: j.salaryRange || 'Negotiable',
+                        accommodation: j.foodPreference || 'Available',
+                      };
+                    });
+                  }
+                }
+
                 const totalStaff =
-                  reqs.reduce((sum, r) => sum + Number(r.count || 1), 0) ||
+                  reqs.reduce((sum, r) => sum + Number(r.count || r.noOfStaff || r.vacancies || 1), 0) ||
                   Number(j.vacancies || 1);
                 const subtotal = Number(j.pricing?.staffCharges || totalStaff * 3995);
                 const gst = Number(j.pricing?.gst || Math.round(subtotal * 0.18));
@@ -447,18 +465,18 @@ export default function QuickHiringManagement() {
                   status: 'New Lead',
                   sales: 'Unassigned',
                   hr: 'Unassigned',
-                  food: reqs[0]?.accommodation || j.foodPreference || 'Not specified',
+                  food: reqs[0]?.facilities || reqs[0]?.accommodation || j.foodPreference || 'Not specified',
                   address: j.address || j.venueAddress || j.location || '',
-                  salary: reqs[0]?.salary || j.salaryRange || 'Negotiable',
+                  salary: reqs[0]?.salary || reqs[0]?.salaryRange || j.salaryRange || 'Negotiable',
                   requirements:
                     reqs.length > 0
                       ? reqs.map((r) => ({
-                          serviceCategory: r.category || j.jobCategory || 'Staff',
-                          staffPosition: r.role || 'Staff',
-                          staffCount: r.count || 1,
-                          salary: r.salary || 'Negotiable',
+                          serviceCategory: r.serviceCategory || r.category || (j.jobCategory === 'home' ? 'Domestic Cook' : 'Commercial'),
+                          staffPosition: r.role || r.jobPosition || r.cookPreference || 'Staff',
+                          staffCount: r.count || r.noOfStaff || r.vacancies || 1,
+                          salary: r.salary || r.salaryRange || j.salaryRange || 'Negotiable',
                           gender: r.genderPref || 'Not specified',
-                          facility: r.accommodation || 'Not specified',
+                          facility: r.facilities || r.accommodation || j.foodPreference || 'Not specified',
                         }))
                       : [
                           {
