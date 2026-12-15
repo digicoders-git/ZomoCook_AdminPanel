@@ -752,7 +752,12 @@ const ViewJob = () => {
                       return (
                         <Tr key={idx}>
                           <Td {...tdStyle} borderRight="1px solid #edf2f7">{idx + 1}</Td>
-                          <Td {...tdStyle} borderRight="1px solid #edf2f7" fontWeight="700" color="#475569">{s.staffCategory || s.role || job.jobPosition}</Td>
+                          <Td {...tdStyle} borderRight="1px solid #edf2f7" fontWeight="700" color="#475569">
+                            {s.jobPosition || s.role || s.position || s.staffCategory || job.jobPosition}
+                            {s.staffCategory && (s.jobPosition || s.role || s.position) && s.staffCategory !== (s.jobPosition || s.role || s.position) && (
+                              <Text fontSize="11px" fontWeight="500" color="#94a3b8">{s.staffCategory}</Text>
+                            )}
+                          </Td>
                           <Td {...tdStyle} borderRight="1px solid #edf2f7">{s.vacancies || s.noOfStaff || s.count || '1'}</Td>
                           <Td {...tdStyle} borderRight="1px solid #edf2f7" color="#059669" fontWeight="700">{formattedSalary}</Td>
                           <Td {...tdStyle} borderRight="1px solid #edf2f7">{s.experienceRange || s.experience || job.experienceRange || '-'}</Td>
