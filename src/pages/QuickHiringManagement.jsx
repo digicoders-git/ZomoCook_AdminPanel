@@ -322,6 +322,7 @@ export default function QuickHiringManagement() {
   const [profileModalLeadId, setProfileModalLeadId] = useState(null);
   const [trialModalLeadId, setTrialModalLeadId] = useState(null);
   const [replacementModalLeadId, setReplacementModalLeadId] = useState(null);
+  const [reminderModalLead, setReminderModalLead] = useState(null);
   const [leadManagers, setLeadManagers] = useState([]);
 
   const [pkgRules, setPkgRules] = useState({
@@ -478,6 +479,7 @@ export default function QuickHiringManagement() {
                     : 'Today',
                   customer: custName,
                   mobile: custPhone,
+                  email: j.customer?.email || j.contactEmail || j.email || '',
                   type:
                     String(j.hiringPurpose || j.category || '')
                       .toLowerCase()
@@ -798,6 +800,15 @@ export default function QuickHiringManagement() {
                           }}
                         >
                           ⇄ Change Hiring Status
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setReminderModalLead(l);
+                          }}
+                        >
+                          ✉️ Send Payment Reminder
                         </button>
                         <button
                           type="button"
@@ -1805,6 +1816,13 @@ export default function QuickHiringManagement() {
           }}
         />
       )}
+
+      {reminderModalLead && (
+        <PaymentReminderModal
+          lead={reminderModalLead}
+          onClose={() => setReminderModalLead(null)}
+        />
+      )}
     </div>
   );
 }
@@ -2093,6 +2111,291 @@ function ReplacementModal({ managerOptions = [], onClose, onSave }) {
           </button>
           <button type="button" className="qh-btn primary" onClick={() => onSave(manager)}>
             Forward Request
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function buildReminderTemplate({ customerName, totalAmount, advanceAmount, remainingAmount, paymentLink }) {
+  return `🎉 Congratulations, ${customerName || 'Customer'}!
+
+You have successfully selected your chef through Zomocook!
+Kindly complete your remaining 50% payment to activate your account and service package.
+
+💰 Payment Summary
+- Total Amount: ${totalAmount}
+- Advance Paid: ${advanceAmount}
+- Remaining Amount: ${remainingAmount}
+
+💳 Pay Now:
+${paymentLink}
+
+✅ Account Activation
+✅ Service Package Activation
+✅ Package Benefits & Replacement Support
+
+Thank you for trusting Zomocook! ❤️
+
+Team Zomocook
+Your Trusted Hiring Partner`;
+}
+
+function PaymentReminderModal({ lead, onClose }) {
+  const totalVal = Number(lead?.total || 0);
+  const advVal = Number(lead?.advanceAmount || (lead?.payment === 'Paid' ? Math.round(totalVal * 0.5) : 0));
+  const remVal = Number(
+    lead?.duePayAmount ?? Math.max(0, Number((totalVal - advVal).toFixed(2)))
+  );
+
+  const [customerName, setCustomerName] = useState(lead?.customer || 'Customer');
+  const [phone, setPhone] = useState(String(lead?.mobile || '').replace(/\D/g, '').slice(-10));
+  const [email, setEmail] = useState(lead?.email || '');
+  const [totalAmount, setTotalAmount] = useState(money(totalVal));
+  const [advanceAmount, setAdvanceAmount] = useState(money(advVal));
+  const [remainingAmount, setRemainingAmount] = useState(money(remVal));
+  const [paymentLink, setPaymentLink] = useState('https://payments.cashfree.com/forms/zomopackage');
+  const [message, setMessage] = useState(() =>
+    buildReminderTemplate({
+      customerName: lead?.customer || 'Customer',
+      totalAmount: money(totalVal),
+      advanceAmount: money(advVal),
+      remainingAmount: money(remVal),
+      paymentLink: 'https://payments.cashfree.com/forms/zomopackage',
+    })
+  );
+  const [sendWhatsApp, setSendWhatsApp] = useState(true);
+  const [sendEmail, setSendEmail] = useState(Boolean(lead?.email));
+  const [sendPush, setSendPush] = useState(true);
+  const [sending, setSending] = useState(false);
+
+  const refreshTemplate = (overrides = {}) => {
+    setMessage(
+      buildReminderTemplate({
+        customerName: overrides.customerName ?? customerName,
+        totalAmount: overrides.totalAmount ?? totalAmount,
+        advanceAmount: overrides.advanceAmount ?? advanceAmount,
+        remainingAmount: overrides.remainingAmount ?? remainingAmount,
+        paymentLink: overrides.paymentLink ?? paymentLink,
+      })
+    );
+  };
+
+  const handleSend = async () => {
+    if (!phone && !email) {
+      Swal.fire({ icon: 'warning', title: 'Missing Contact', text: 'Please enter mobile number or email.' });
+      return;
+    }
+    setSending(true);
+    try {
+      const token = localStorage.getItem('adminToken') || localStorage.getItem('token');
+      const targetId = lead?.backendId || lead?.id;
+      const res = await axios.post(
+        `${API_BASE_URL}/jobs/${targetId}/send-payment-reminder`,
+        {
+          customerName,
+          phone,
+          email,
+          totalAmount,
+          advanceAmount,
+          remainingAmount,
+          paymentLink,
+          message,
+          sendWhatsApp,
+          sendEmail,
+          sendPush,
+        },
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      const r = res.data?.results || {};
+      const summaryLines = [
+        r.whatsapp?.attempted ? `WhatsApp: ${r.whatsapp.success ? 'Sent ✓' : r.whatsapp.detail || 'Not delivered (use Open WhatsApp Web)'}` : null,
+        r.email?.attempted ? `Email: ${r.email.success ? 'Sent ✓' : r.email.detail}` : null,
+        r.push?.attempted ? `App Notification: ${r.push.success ? 'Sent ✓' : r.push.detail}` : null,
+      ].filter(Boolean);
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Notification Processed',
+        html: summaryLines.length
+          ? `<div style="text-align:left;font-size:13px;line-height:1.6">${summaryLines.join('<br/>')}</div>`
+          : 'Reminder sent successfully.',
+      });
+      onClose();
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Send Failed',
+        text: err?.response?.data?.message || err.message || 'Could not send notification.',
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const waWebUrl = `https://wa.me/91${phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(message)}`;
+
+  return (
+    <div className="qh-backdrop" onClick={onClose}>
+      <div className="qh-modal" style={{ maxWidth: 680, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <div className="qh-modal-head">
+          <h3>✉️ Send Payment Reminder · {lead?.id}</h3>
+          <button type="button" className="qh-modal-close" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="qh-modal-body" style={{ display: 'grid', gap: 12 }}>
+          <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+            <img
+              src="/images/chef-selected-banner.jpg"
+              alt="Congratulations - You Have Successfully Selected Your Chef"
+              style={{ width: '100%', maxHeight: 170, objectFit: 'cover', display: 'block' }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="qh-field">
+              <label>Customer Name</label>
+              <input
+                value={customerName}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  refreshTemplate({ customerName: e.target.value });
+                }}
+              />
+            </div>
+            <div className="qh-field">
+              <label>Mobile Number</label>
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="10-digit mobile"
+              />
+            </div>
+            <div className="qh-field">
+              <label>Customer Email (Optional)</label>
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="customer@email.com"
+              />
+            </div>
+            <div className="qh-field">
+              <label>Total Amount</label>
+              <input
+                value={totalAmount}
+                onChange={(e) => {
+                  setTotalAmount(e.target.value);
+                  refreshTemplate({ totalAmount: e.target.value });
+                }}
+              />
+            </div>
+            <div className="qh-field">
+              <label>Advance Paid</label>
+              <input
+                value={advanceAmount}
+                onChange={(e) => {
+                  setAdvanceAmount(e.target.value);
+                  refreshTemplate({ advanceAmount: e.target.value });
+                }}
+              />
+            </div>
+            <div className="qh-field">
+              <label>Remaining Amount</label>
+              <input
+                value={remainingAmount}
+                onChange={(e) => {
+                  setRemainingAmount(e.target.value);
+                  refreshTemplate({ remainingAmount: e.target.value });
+                }}
+              />
+            </div>
+            <div className="qh-field" style={{ gridColumn: '1 / -1' }}>
+              <label>Payment Link</label>
+              <input
+                value={paymentLink}
+                onChange={(e) => {
+                  setPaymentLink(e.target.value);
+                  refreshTemplate({ paymentLink: e.target.value });
+                }}
+                placeholder="https://..."
+              />
+            </div>
+          </div>
+
+          <div className="qh-field">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label>Message Preview (Editable)</label>
+              <button
+                type="button"
+                className="qh-btn"
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                onClick={() => refreshTemplate()}
+              >
+                Reset Template
+              </button>
+            </div>
+            <textarea
+              rows={11}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              style={{
+                width: '100%',
+                border: '1px solid #dfe5ef',
+                borderRadius: 8,
+                padding: 10,
+                fontSize: 12.5,
+                lineHeight: 1.5,
+                fontFamily: 'inherit',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 12.5, fontWeight: 600 }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={sendWhatsApp} onChange={(e) => setSendWhatsApp(e.target.checked)} />
+              Send via WhatsApp (Omixo)
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
+              Send via Email (with Banner)
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={sendPush} onChange={(e) => setSendPush(e.target.checked)} />
+              App Notification
+            </label>
+          </div>
+        </div>
+
+        <div className="qh-modal-foot" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <button
+            type="button"
+            className="qh-btn"
+            onClick={() => {
+              navigator.clipboard?.writeText(message);
+              Swal.fire({ icon: 'success', title: 'Copied!', timer: 1000, showConfirmButton: false });
+            }}
+          >
+            Copy Message
+          </button>
+          {phone.length === 10 && (
+            <a
+              href={waWebUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="qh-btn"
+              style={{ textDecoration: 'none', background: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0' }}
+            >
+              Open WhatsApp Web ↗
+            </a>
+          )}
+          <button type="button" className="qh-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="qh-btn primary" disabled={sending} onClick={handleSend}>
+            {sending ? 'Sending...' : 'Send Notification'}
           </button>
         </div>
       </div>
